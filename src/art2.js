@@ -462,6 +462,35 @@
     ufo(c, t = 0) {
       (Pq(c, "#bfe6ff", [["moveTo", -22, -2], ["bezierCurveTo", -22, -34, 22, -34, 22, -2]]), Pe(c, "#9fb0c0", 0, 4, 48, 14), Dots(c, ["#ffd23f", "#ef3b2d"][Math.floor(t * 4) % 2], [-30, 6, 0, 10, 30, 6], 4), Pc(c, "#7dd938", 0, -14, 8, 3), Dots(c, CL_INK, [-3, -16, 3, -16], 2));
     },
+    whirlwind(c, t = 0) {
+      for (let i = 0; i < 6; i++) {
+        let y = -40 + i * 15,
+          r = 40 - i * 6;
+        Pe(c, "rgba(210,235,245,0.75)", 4 * Math.sin(t * 8 + i), y, r, 6, 0.05 * Math.sin(t * 6 + i), 4);
+      }
+      Pl(c, [-20 + 6 * Math.sin(t * 9), -30, 20 + 6 * Math.sin(t * 9), -30], 3, "#ffffff");
+    },
+    crackerpants(c, t = 0) {
+      (Pq(c, "#3f7be0", [["moveTo", -36, -24], ["lineTo", 36, -24], ["lineTo", 40, 30], ["lineTo", 6, 30], ["lineTo", 0, 6], ["lineTo", -6, 30], ["lineTo", -40, 30]]), Pr(c, "#2b5fb8", -38, -30, 76, 10, 4, 5));
+      for (let x of [-24, -10]) (Pr(c, "#ef3b2d", x - 5, -50, 10, 26, 3, 4), Pstar(c, "#ffd23f", x, -54, 5 + 2 * Math.sin(t * 20 + x), 2, 6));
+    },
+    gassypants(c) {
+      (Pq(c, "#7dd938", [["moveTo", -36, -24], ["lineTo", 36, -24], ["lineTo", 40, 30], ["lineTo", 6, 30], ["lineTo", 0, 6], ["lineTo", -6, 30], ["lineTo", -40, 30]]), Pr(c, "#4fae3a", -38, -30, 76, 10, 4, 5), Dots(c, "#b6e35a", [-46, 0, -54, -12, -50, 14], 7));
+    },
+    turbopants(c) {
+      (Pq(c, "#b06ad6", [["moveTo", -36, -24], ["lineTo", 36, -24], ["lineTo", 40, 30], ["lineTo", 6, 30], ["lineTo", 0, 6], ["lineTo", -6, 30], ["lineTo", -40, 30]]), Pr(c, "#7b3fa0", -38, -30, 76, 10, 4, 5), Pp(c, "#ffd23f", [-6, -18, 8, -18, 0, -4, 10, -4, -8, 20, -2, 2, -12, 2], 3));
+    },
+    hardhat(c) {
+      (Pq(c, "#ffca28", [["moveTo", -40, 22], ["bezierCurveTo", -40, -34, 40, -34, 40, 22]]), Pr(c, "#e0a800", -48, 16, 96, 12, 6), Pr(c, "#e0a800", -6, -30, 12, 46, 4, 4), ArtShine(c, -20, -6, 6, 10, 0.6));
+    },
+    steelhelm(c) {
+      (Pq(c, "#b9c6d2", [["moveTo", -40, 24], ["bezierCurveTo", -44, -40, 44, -40, 40, 24]]), Pr(c, "#2b3440", -30, 0, 60, 8, 3, 3), Pl(c, [0, -30, 0, 24], 4), Dots(c, "#6b7c8c", [-30, 16, 30, 16, -34, -4, 34, -4], 3), ArtShine(c, -18, -14, 6, 10, 0.7));
+    },
+    beaniecopter(c, t = 0) {
+      (Pq(c, "#ef3b2d", [["moveTo", -38, 22], ["bezierCurveTo", -38, -30, 38, -30, 38, 22]]), Pr(c, "#ffffff", -40, 14, 80, 12, 6, 5), Pq(c, "#ffd23f", [["moveTo", -10, -14], ["bezierCurveTo", -10, -22, 10, -22, 10, -14]], 3), Pr(c, "#8e9aa8", -3, -32, 6, 14, 2, 3));
+      let A = Math.cos(t * 26);
+      Pr(c, "#19bccc", -40 * Math.abs(A), -38, 80 * Math.abs(A) + 2, 7, 3, 3);
+    },
     manhole(c) {
       (Pe(c, "#1c1c24", 0, 14, 40, 12), Pe(c, null, 0, 14, 40, 12, 0, 5), (c.save(), c.translate(30, -10), c.rotate(-0.9), Pe(c, "#7d8a9c", 0, 0, 30, 9), Pl(c, [-18, 0, 18, 0], 3), Pl(c, [-12, -5, 12, -5], 2), Pl(c, [-12, 5, 12, 5], 2), c.restore()), Pp(c, "#ffd23f", [-46, -26, -30, -46, -14, -26], 4), Pl(c, [-30, -38, -30, -32], 3), Dots(c, CL_INK, [-30, -29], 2));
     },

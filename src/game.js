@@ -186,6 +186,8 @@
         if (A < 2) return 0;
         let B = (A * 7919 + 13) % 13,
           g = CL_WORLDS[this.world] || CL_WORLDS[0];
+        let F = this.fx;
+        if (B >= 7) return B == 7 && F.trackBanana ? 18 : B == 9 && F.trackGeyser ? 14 : B == 11 && F.trackWind ? 20 : B == 12 && F.trackSuper ? 19 : 0;
         return B < 7 ? g.obs[(((Math.imul(A ^ (A >>> 3), 2654435761) >>> 0) ^ (A * 40503)) >>> 3) % g.obs.length] : 0;
       }
       Crash(A, B) {
@@ -271,6 +273,11 @@
           }
           if (E.fx == "slide") {
             Math.abs(C) < E.w && this.y < 1.05 && ((this.saved[B % 64] = B), (this.obsHit = B), (this.obsAge = 0), (this.slick = 3), (this.mode = 3), (this.dizzy = !1), (this.vy = 0), (this.y = 0.633), (this.vx = Math.max(this.vx, 9)), (this.rest = Math.max(this.rest, 3)), this.Stat("bananas"), this.Cue(9), this.Quip(["WHEEEE!", "BANANA SLIDE!", "SLIPPERY!"], !0));
+            continue;
+          }
+          if (E.fx == "lift") {
+            Math.abs(C) < 1 && this.y < 7 && this.mode >= 2 &&
+              ((this.saved[B % 64] = B), (this.obsHit = B), (this.obsAge = 0), (this.mode = 2), (this.dizzy = !1), (this.vy = Math.max(this.vy, 14)), (this.vx = this.Clamp(this.vx + 3, 10, 24)), this.Stat("winds"), this.Cue(16), this.Quip(["WHIRLWIND!", "SPIN CYCLE!", "WHOOOSH!"], !0));
             continue;
           }
           if (E.fx == "boost") {
@@ -1241,7 +1248,7 @@
         return [A, B, B - A];
       }
       TabItems() {
-        return this.tab == 5 ? CL_SETS : CL_SHOP.filter((A) => A.tab == this.tab);
+        return this.tab == CL_SETTAB ? CL_SETS : CL_SHOP.filter((A) => A.tab == this.tab);
       }
       Pages() {
         return Math.ceil(this.TabItems().length / 6);
@@ -1258,7 +1265,7 @@
       SlotXY(A) {
         let B = this.width * 0.185,
           g = Math.min(84, this.width * 0.064);
-        return [B + (A - 2) * g, 562, g * 0.86];
+        return [B + (A - 2.5) * g, 562, g * 0.86];
       }
       BagXY(A) {
         return [this.width * 0.185 + (A - 1) * 54 + 30, 626, 44];
@@ -1300,8 +1307,8 @@
         for (let w = 0; w < CL_TABS.length; w++) {
           let s = A + 20 + I / 2 + w * I,
             D = w == this.tab;
-          (this.ui.Box(s, 66, I - 8, 56, 20, D ? "#df8310" : w == 5 ? "#7b3fa0" : "#13738d"),
-            this.ui.Box(s, 62, I - 8, 52, 20, D ? "#ffca28" : w == 5 ? "#b06ad6" : "#19bccc"),
+          (this.ui.Box(s, 66, I - 8, 56, 20, D ? "#df8310" : w == CL_SETTAB ? "#7b3fa0" : "#13738d"),
+            this.ui.Box(s, 62, I - 8, 52, 20, D ? "#ffca28" : w == CL_SETTAB ? "#b06ad6" : "#19bccc"),
             this.ui.Text(CL_TABS[w], s, 61, 25 * Math.min(1, I / 150), this.milk, 3));
         }
         let o = this.Pages(),
@@ -1313,7 +1320,7 @@
             this.ui.Text(">", B - 70, 661, 30, this.milk, 3));
           for (let w = 0; w < o; w++) this.ui.Box((A + B) / 2 + (w - (o - 1) / 2) * 30, 662, 16, 16, 8, w == q ? "#df8310" : "#d9b98a");
         }
-        if (this.tab == 5) {
+        if (this.tab == CL_SETTAB) {
           for (let { item: w, x: s, y: D, w: M, h: G } of this.ShopCards()) {
             let Y = w.items.map((h) => this.Item(h)),
               k = w.items.every((h) => this.Worn(h)),
@@ -1392,11 +1399,11 @@
         }
         for (let { item: M, x: G, y: Y, w: k } of this.ShopCards()) {
           if (Math.abs(B - G) < k / 2 - 12 && Math.abs(g - (Y + 98)) < 26) {
-            if (this.tab == 5) return void this.WearSet(M);
+            if (this.tab == CL_SETTAB) return void this.WearSet(M);
             this.Cost(M) ? this.Buy(M) : this.Wear(M);
             return;
           }
-          if (this.tab < 5 && Math.abs(B - G) < 60 && Math.abs(g - (Y - 62)) < 60 && this.level >= M.lv) {
+          if (this.tab != CL_SETTAB && Math.abs(B - G) < 60 && Math.abs(g - (Y - 62)) < 60 && this.level >= M.lv) {
             this.Wear(M);
             return;
           }

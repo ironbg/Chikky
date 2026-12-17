@@ -8,8 +8,9 @@
   function CLI(key, tab, kind, slot, art, name, info, cost, lv, fx = {}, more = {}) {
     return Object.assign({ key, tab, kind, slot, art, name, info, cost, lv, fx, max: kind == "use" ? 999 : cost.length }, more);
   }
-  var CL_TABS = ["LAUNCH", "FLIGHT", "GEAR", "BOOSTS", "STYLE", "SETS"],
-    CL_SLOTS = ["head", "face", "neck", "back", "feet"],
+  var CL_TABS = ["LAUNCH", "FLIGHT", "GEAR", "BOOSTS", "STYLE", "TRACK", "SETS"],
+    CL_SETTAB = 6,
+    CL_SLOTS = ["head", "face", "neck", "back", "tail", "feet"],
     CL_BAG = 3,
     CL_PLACE = {
       head: [0.06, 1.0, 0.74, 0],
@@ -33,6 +34,7 @@
       cart: [0, -0.55, 1.75, 0],
       ball: [0, 0.05, 2.5, 0],
       pal: [-1.15, 0.95, 0.6, 0],
+      tail: [-0.72, -0.3, 0.62, 0.2],
     },
     CL_SHOP = [
       // ---------------- LAUNCH ----------------
@@ -71,6 +73,7 @@
       CLI("pal", 1, "gear", "back", "pigeon", "Pigeon Pal", "Pulls you up when you fall low", [450], 7, { pal: 3 }, { on: "pal" }),
       CLI("gum", 1, "use", "", "gum", "Bubble Gum", "3 bubble lifts, 1 flight", [35], 4, { bubbles: 3 }),
       CLI("duster", 1, "up", "", "duster", "Feather Duster", "Flaps cost less energy", [90, 200, 400], 2, { flapCost: 4 }),
+      CLI("beaniecopter", 1, "gear", "head", "beaniecopter", "Beanie Copter", "Lighter all flight long", [500], 4, { fg: 0.29, gg: 0.29 }, { on: "cap" }),
       CLI("heli", 1, "gear", "head", "heli", "Helicopter Hat", "Hovers better than a propeller", [30], 12, { hover: 2 }, { gem: 1, on: "cap" }),
       CLI("cloudboard", 1, "gear", "feet", "cloudboard", "Cloud Surfer", "Surf the air, glide faster", [380], 6, { glide: 0.15, wind: 0.1 }, { on: "board" }),
       CLI("parachute", 1, "gear", "back", "parachute", "Parachute", "Soft landings, roll further", [260], 4, { roll: 2 }, { on: "back" }),
@@ -107,6 +110,8 @@
       CLI("hamster", 2, "gear", "neck", "hamster", "Hamster Ball", "Roll in a ball, 1 save", [1100], 12, { roll: 3, shield: 1 }, { on: "ball" }),
       CLI("bumper", 2, "gear", "feet", "bumper", "Bumper Car", "Push 5 obstacles away", [1200], 13, { smash: 5 }, { on: "cart" }),
       CLI("lid", 2, "use", "", "lid", "Trash Can Lid", "Blocks 1 crash, 1 flight", [25], 2, { shield: 1 }),
+      CLI("hardhat", 2, "gear", "head", "hardhat", "Hard Hat", "Survive 5 crashes", [1200], 9, { shield: 5 }, { on: "cap" }),
+      CLI("steelhelm", 2, "gear", "head", "steelhelm", "Steel Helm", "Survive 7 crashes", [2400], 14, { shield: 7 }, { on: "cap" }),
       CLI("golden", 2, "gear", "head", "goldhelmet", "Golden Helmet", "5 saves and +20% coins", [80], 17, { shield: 5, coin: 0.2 }, { gem: 1, on: "cap" }),
       // ---------------- BOOSTS ----------------
       CLI("fart", 3, "up", "", "burrito", "Bean Burrito", "Fart boosts per flight", [60, 160, 380], 1, { fart: 1 }),
@@ -133,7 +138,16 @@
       CLI("goldrush", 3, "use", "", "goldrush", "Gold Rush", "Every coin counts double", [70], 9, { dbl: 1 }),
       CLI("airhorn", 3, "use", "", "airhorn", "Air Horn", "HONK! Pushes you when you slow", [30], 5, { horn: 1 }),
       CLI("dynamite", 3, "use", "", "dynamite", "Dynamite", "Tap BLAST for one huge kick", [40], 3, { blast: 1 }),
+      // tail slot: boosts with charges you fire from a button during the flight
+      CLI("crackerpants", 3, "gear", "tail", "crackerpants", "Firecracker Pants", "1 huge BLAST per flight", [60], 1, { blast: 1 }, { on: "tail" }),
+      CLI("gassypants", 3, "gear", "tail", "gassypants", "Gassy Pants", "+3 fart boosts per flight", [200], 3, { fart: 3 }, { on: "tail" }),
+      CLI("turbopants", 3, "gear", "tail", "turbopants", "Turbo Pants", "+5 fart boosts per flight", [1800], 12, { fart: 5, fartPow: 0.1 }, { on: "tail" }),
       CLI("nuke", 3, "use", "", "nukechili", "Nuclear Chili", "x2 launch. Very, very spicy.", [15], 20, { spicy: 1 }, { gem: 1 }),
+      // ---------------- TRACK: buy once, helpers show up along every route ----------------
+      CLI("trackbanana", 5, "up", "", "banana", "Banana Delivery", "Banana peels on every route", [150], 2, { trackBanana: 1 }),
+      CLI("trackgeyser", 5, "up", "", "vent", "Steam Geysers", "Geysers blast you upward", [700], 5, { trackGeyser: 1 }),
+      CLI("trackwind", 5, "up", "", "whirlwind", "Whirlwinds", "Little tornadoes lift you", [1500], 8, { trackWind: 1 }),
+      CLI("tracksuper", 5, "up", "", "superpad", "Super Pads", "Golden pads on every route", [2500], 12, { trackSuper: 1 }),
       // ---------------- STYLE ----------------
       CLI("stache", 4, "gear", "face", "stache", "Fancy Mustache", "Very distinguished", [40], 1, {}, { on: "stache" }),
       CLI("bowtie", 4, "gear", "neck", "bowtie", "Polka Bow Tie", "Dressed for the crash", [50], 1, {}, { on: "bowtie" }),
@@ -196,6 +210,7 @@
       15: { name: "asteroid", w: 0.6, h: 0.6, fx: "fly", art: "asteroid", size: 1.3 },
       17: { name: "manhole", w: 0.85, h: 0.75, fx: "hole", art: "manhole", size: 1.5, y: 0.66 },
       18: { name: "banana", w: 1.0, h: 0.8, fx: "slide", art: "banana", size: 0.9, y: 0.75 },
+      20: { name: "whirlwind", w: 1, h: 7, fx: "lift", art: "whirlwind", size: 2.8, y: 2 },
       19: { name: "superpad", w: 0.8, h: 1.3, fx: "bounce", art: "superpad", size: 1.7, y: 0.95 },
       16: { name: "ufo", w: 0.8, h: 0.5, fx: "fly", art: "ufo", size: 1.6 },
     },
