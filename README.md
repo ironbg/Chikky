@@ -16,7 +16,7 @@ open dist/index.html      # any browser with WebGL 2; play in landscape on phone
 
 ## Classic rules (current)
 
-The game now runs with only the original design's systems: 18 items (Gear, Boosts, Track) with the original unlock levels and prices, 4 slots (head, back, feet, tail), 7 lives, 15 levels and the 15 trials. Worlds, gems, daily rewards, gifts, the Weekly Cup, sets, the bag and missions are switched off in `src/items.js` (block "Classic rules"); the code for them is still there.
+The game now runs with only the original design's systems: 18 items (Gear, Boosts, Track) with the original unlock levels and prices, 4 slots (head, back, feet, tail), 7 lives (one back every 5 minutes, or all 7 after an ad break; plug a real ad SDK into `window.CL_ShowAd(done)`), 15 levels and the 15 trials. Worlds, gems, daily rewards, gifts, the Weekly Cup, sets, the bag and missions are switched off in `src/items.js` (block "Classic rules"); the code for them is still there.
 
 ## What's new in the Bird Brain edition
 

@@ -154,13 +154,23 @@
           }),
           (this.slick = 0));
       }
+      // Lives: one per launch, one comes back every 5 minutes. At 0 an ad break refills all of them.
       Hearts() {
         let A = Date.now();
-        for (; this.hearts < CL_LIVES && this.heartAt && A >= this.heartAt; ) (this.hearts++, (this.heartAt += 48e4));
+        this.hearts < CL_LIVES && !this.heartAt && (this.heartAt = A + 3e5);
+        for (; this.hearts < CL_LIVES && this.heartAt && A >= this.heartAt; ) (this.hearts++, (this.heartAt += 3e5));
         return (this.hearts >= CL_LIVES && (this.heartAt = 0), this.hearts);
       }
       CanFly() {
-        return this.Hearts() > 0 || ((this.panel = "hearts"), !1);
+        return this.Hearts() > 0 || (this.AdBreak(), !1);
+      }
+      AdBreak() {
+        this.panel != "hearts" && ((this.panel = "hearts"), (this.adAt = Date.now()), (this.adDone = !1));
+        // A real ad SDK can be plugged in here: window.CL_ShowAd(onFinished)
+        typeof window < "u" && typeof window.CL_ShowAd == "function" && !this.adAsked && ((this.adAsked = !0), window.CL_ShowAd(() => ((this.adDone = !0), (this.adAsked = !1))));
+      }
+      AdLeft() {
+        return this.adDone ? 0 : Math.max(0, 5 - Math.floor((Date.now() - (this.adAt || 0)) / 1e3));
       }
       Active() {
         let A = [];
@@ -347,6 +357,7 @@
         return Math.floor(Math.max(0, this.x, this.far) * 4);
       }
       Ready() {
+        this.hearts < 1 && this.mode == 4 && this.AdBreak();
         ((this.x = 0),
           (this.y = 2.71),
           (this.vx = 0),
@@ -429,7 +440,7 @@
             return;
           }
           ((this.mode = 2), this.serial++, this.Cue(1));
-          this.Hearts() >= CL_LIVES && (this.heartAt = Date.now() + 48e4);
+          this.Hearts() >= CL_LIVES && (this.heartAt = Date.now() + 3e5);
           this.hearts = Math.max(0, this.hearts - 1);
           for (let A of this.bag) this.upg[A] > 0 && (this.upg[A]--, this.used.push(A));
           ((this.bag = this.bag.filter((A) => this.upg[A] > 0)), this.Apply());
@@ -1546,7 +1557,7 @@
           this.ui.Box(A, 372, B + 16, 600, 50, this.ink),
           this.ui.Box(A, 368, B, 584, 46, "#eda445"),
           this.ui.Box(A, 362, B - 4, 572, 44, "#fff1c8"),
-          this.Banner({ worlds: "WORLDS", daily: "DAILY REWARDS", gifts: "GIFT BOXES", cup: "WEEKLY CUP", hearts: "HEARTS" }[g], A, 100, 54, this.milk),
+          this.Banner({ worlds: "WORLDS", daily: "DAILY REWARDS", gifts: "GIFT BOXES", cup: "WEEKLY CUP", hearts: "AD BREAK" }[g], A, 100, 54, this.milk),
           this.ui.Box(C + B - 24, 96, 56, 56, 28, this.ink),
           this.ui.Box(C + B - 24, 92, 52, 52, 26, "#ef5f4a"),
           this.ui.Text("X", C + B - 24, 90, 30, this.milk, 3));
@@ -1608,20 +1619,27 @@
           });
           this.cupNote && this.ui.Text(this.cupNote, A, 620, 22, "#439527", 0);
         } else if (g == "hearts") {
-          let E = this.Hearts(),
+          let E = this.AdLeft(),
             I = Math.max(0, Math.ceil((this.heartAt - Date.now()) / 1e3));
-          for (let w = 0; w < CL_LIVES; w++) this.ui.Art("heart", A + (w - 3) * 76, 260, 68, 0, this.time, w < E ? 1 : 0.25);
-          (this.ui.Text(E ? "You have " + E + " of " + CL_LIVES + " lives" : "Out of lives!", A, 360, 38, this.ink, 0),
-            this.ui.Text(E < CL_LIVES ? "Next life in " + Math.floor(I / 60) + ":" + ("" + (I % 60)).padStart(2, "0") : "Every flight costs one heart", A, 410, 26, "#7a4a1e", 0),
-            !1 && (this.Button(A - 160, 540, 270, 70, this.gems >= 5 ? "#b06ad6" : "#9fb0c0", this.gems >= 5 ? "#7b3fa0" : "#6b7c8c"), this.ui.Art("gem", A - 240, 536, 44), this.ui.Text("REFILL  5", A - 140, 536, 34, this.milk, 3)),
-            this.Button(A, 540, 220, 70, "#19bccc", "#13738d"),
-            this.ui.Text("OK", A, 536, 36, this.milk, 3));
+          (this.ui.Text("Out of lives!", A, 168, 34, this.ink, 0),
+            this.ui.Text("Watch the ad, or wait: next life in " + Math.floor(I / 60) + ":" + ("" + (I % 60)).padStart(2, "0"), A, 206, 22, "#7a4a1e", 0),
+            this.ui.Box(A, 330, Math.min(480, B - 80), 210, 18, "#163451"),
+            this.ui.Text("AD", A, 300, 64, "#ffffff40", 7),
+            this.ui.Text(E ? "Your ad plays here  \u2022  " + E : "Thanks for watching!", A, 380, 26, this.milk, 0));
+          for (let w = 0; w < CL_LIVES; w++) this.ui.Art("heart", A + (w - 3) * 60, 482, 52, 0, this.time, E ? 0.25 : 1);
+          (this.Button(A, 572, 300, 70, E ? "#9fb0c0" : "#7dd938", E ? "#6b7c8c" : "#439527"),
+            this.ui.Text(E ? "WAIT " + E : "GET " + CL_LIVES + " LIVES", A, 568, 34, this.milk, 3));
         }
       }
       PanelTap(B, g) {
         let [C, E] = this.PanelBox(),
           I = C - E / 2,
           w = this.panel;
+        if (w == "hearts") {
+          if (Math.abs(g - 572) < 40 && Math.abs(B - C) < 150) return void (!this.AdLeft() && ((this.hearts = CL_LIVES), (this.heartAt = 0), (this.panel = null), this.Cue(11), this.save?.()));
+          (Math.hypot(B - (I + E - 24), g - 92) < 34 || Math.abs(B - C) > E / 2 + 10) && (this.panel = null);
+          return;
+        }
         if ((Math.hypot(B - (I + E - 24), g - 92) < 34 || Math.abs(B - C) > E / 2 + 10 || g < 70 || g > 672) && w) return ((this.panel = null), (this.giftWon = null), void this.save?.());
         if (w == "worlds") {
           let s = (E - 80) / 3;
