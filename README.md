@@ -32,7 +32,6 @@ The game now runs with only the original design's systems: 18 items (Gear, Boost
 | **Weekly Cup** | Local weekly leaderboard against 9 farm bots; top places pay gems and gifts. |
 | **Levels** | XP from every flight. Each level pays coins, 2 gems and a gift and unlocks items and worlds. |
 | **Missions** | 33 goals, 3 active at a time. |
-| **Flick to kick** | Besides pulling back, you can flick forward from the chicken: the swipe speed and direction set the launch. |
 | **Ground hazards** | Banana peels make you slide far, manholes end the flight on the spot, golden super pads throw you high. Dynamite gives a one-shot BLAST button. |
 | **Tail slot** | Pants worn on the tail: Cracker Pants (1 BLAST), Gassy Pants (3 farts), Turbo Pants (5 stronger farts). |
 | **Helmets** | Hard Hat and Steel Helmet absorb 5 and 7 crashes per flight; the Beanie Copter cuts gravity by about 29%. |

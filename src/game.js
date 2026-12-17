@@ -1784,7 +1784,7 @@
             this.Button(g - 140, this.margin + 39, 160, 69, "#ffca28", "#df8310"),
             this.ui.Text("SHOP", g - 140, this.margin + 37, 34, this.milk, 4),
             this.ui.Icon(3, B - 223 + Math.sin(this.time * 5) * 11, 653, 84),
-            this.ui.Text("Pull back or flick to kick", B + 29, 654, 46, this.milk, 5),
+            this.ui.Text("Pull back to launch", B + 29, 654, 46, this.milk, 5),
             this.best > 0 &&
               this.width > 1100 &&
               this.ui.Text("Best  " + this.best + " m", this.width - this.safe - 119, 655, 32, this.gold, 4));
@@ -2004,7 +2004,7 @@
           return;
         }
         if (!this.held) return;
-        (this.mode == 1 && (this.power < 0.13 && this.Kick() ? 0 : this.Release()), (this.held = !1), (this.glide = !1), (this.trail = []));
+        (this.mode == 1 && this.Release(), (this.held = !1), (this.glide = !1), (this.trail = []));
       }
       Interrupt() {
         ((this.held = !1),

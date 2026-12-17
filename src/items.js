@@ -320,7 +320,7 @@
     CL_SETS.length = 0;
     CL_MISSIONS.length = 0;
     CL_WORLDS.length = 1;
-    CL_WORLDS[0].obs = [5, 1, 3, 17];
+    CL_WORLDS[0].obs = [1, 3, 17];
   })();
   // Original XP caps per level (scaled to our XP)
   var CL_CAPS = [15, 72, 221, 533, 1099, 2033, 3469, 5563, 8491, 11886, 15776, 20189, 25154, 30698, 36851];
