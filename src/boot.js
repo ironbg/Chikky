@@ -111,6 +111,24 @@ void main(){
       fragmentShader:
         "varying vec3 pigment; void main(){gl_FragColor=vec4(vec3(.125,.076,.121)+pigment*vec3(.259,.162,.137),1.);}",
     });
+  // World colours: scenery gets its own copy of the toon shader with a tint and a fog colour
+  var CLtint = { uTint: { value: [1, 1, 1] }, uFog: { value: [0.776, 0.907, 0.943] }, uMix: { value: [1, 1, 1, 0] } },
+    DT = new JB({
+      vertexColors: !0,
+      uniforms: CLtint,
+      vertexShader: DE.vertexShader,
+      fragmentShader: "uniform vec3 uTint;uniform vec3 uFog;uniform vec4 uMix;\n" + DE.fragmentShader.replace("c=mix(c,vec3(.776,.907,.943)", "c=mix(c*uTint,uMix.rgb*(.75+.3*soft),uMix.a);c=mix(c,uFog"),
+    }),
+    CLscen = new Set(["Sunflower", "Fence", "Meadow", "Tree", "Verge"]),
+    CLw = 0,
+    CLorig = null,
+    CLsky = {};
+  function CLWorld() {
+    if (iA.world === CLw) return;
+    CLw = iA.world;
+    let Q = CL_WORLDS[CLw] || CL_WORLDS[0];
+    ((CLtint.uTint.value = Q.tint), (CLtint.uFog.value = Q.fog), (CLtint.uMix.value = Q.mix), CLorig || (CLorig = wQ.image), (wQ.image = CLw ? CLsky[CLw] || (CLsky[CLw] = CL_SkyCanvas(CLw, 1672, 941)) : CLorig), (wQ.needsUpdate = !0));
+  }
   function Pt(Q, A, B) {
     let g = `
  #include <skinning_pars_vertex>
@@ -214,7 +232,7 @@ void main(){
   for (let Q of ot) {
     let A = Ys[Q][0].geom;
     (A.computeBoundingBox(), A.computeBoundingSphere());
-    let g = (["Coin", "Egg"].includes(Q) ? [DE, ks] : [DE]).map((C) => {
+    let g = (["Coin", "Egg"].includes(Q) ? [DE, ks] : [CLscen.has(Q) ? DT : DE]).map((C) => {
       let E = new TQ(A, C, 96);
       return (E.instanceMatrix.setUsage(fD), (E.frustumCulled = !1), (E.count = 0), _I.add(E), E);
     });
@@ -283,6 +301,7 @@ void main(){
     },
   };
   function NG() {
+    CLWorld();
     for (let { draws: Q } of Object.values(sE)) for (let A of Q) A.count = 0;
     for (let Q of Object.values(wE)) Q.idx = 0;
     iA.Draw(qB);
@@ -322,6 +341,10 @@ void main(){
     Art(Q, A, B, g, C = 0, E = 0, I = 1, w = 1) {
       let s = CL_ART[Q];
       s && (eB.save(), (eB.globalAlpha = I), eB.translate(A, B), eB.rotate(C), eB.scale((w * g) / 100, g / 100), (eB.lineJoin = "round"), (eB.lineCap = "round"), s(eB, E), eB.restore());
+    },
+    Sky(Q, A, B, g, C, E) {
+      let I = eB.createLinearGradient(0, A - g / 2, 0, A + g / 2);
+      (I.addColorStop(0, E[0]), I.addColorStop(1, E[1]), this.Box(Q, A, B, g, C, I));
     },
     Glyph(Q, A, B, g) {
       ((eB.font = g + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'),
@@ -377,6 +400,15 @@ void main(){
           done: iA.done,
           level: iA.level,
           xp: iA.xp,
+          bag: iA.bag,
+          gems: iA.gems,
+          hearts: iA.hearts,
+          heartAt: iA.heartAt,
+          gifts: iA.gifts,
+          world: iA.world,
+          daily: iA.daily,
+          week: iA.week,
+          cupNote: iA.cupNote,
         }),
       );
     } catch {
@@ -391,10 +423,23 @@ void main(){
       for (let A of ["muted", "reduced"]) typeof Q[A] == "boolean" && (iA[A] = Q[A]);
       for (let A of CL_SHOP)
         Number.isInteger(Q.upg?.[A.key]) && (iA.upg[A.key] = Math.max(0, Math.min(A.kind == "use" ? 999 : A.max || 1, Q.upg[A.key])));
+      Q.equip?.head == "goggles" && ((Q.equip.face = "goggles"), (Q.equip.head = ""));
+      Q.equip?.style && ((Q.equip.neck = Q.equip.style == "cape" ? "" : Q.equip.style), Q.equip.style == "stache" && ((Q.equip.face = Q.equip.face || "stache"), (Q.equip.neck = "")), Q.equip.style == "cape" && !Q.equip.back && (Q.equip.back = "cape"));
       for (let A of CL_SLOTS) {
         let B = Q.equip?.[A];
         typeof B == "string" && CL_SHOP.some((g) => g.key == B && g.slot == A) && (iA.equip[A] = B);
       }
+      let N = (A, B, g) => Number.isInteger(A) && A >= B && A <= g;
+      (Array.isArray(Q.bag) && (iA.bag = Q.bag.filter((A) => CL_SHOP.some((B) => B.key == A && B.kind == "use")).slice(0, CL_BAG)),
+        N(Q.gems, 0, 99999) && (iA.gems = Q.gems),
+        N(Q.hearts, 0, 5) && (iA.hearts = Q.hearts),
+        N(Q.heartAt, 0, 1e14) && (iA.heartAt = Q.heartAt),
+        N(Q.gifts, 0, 999) && (iA.gifts = Q.gifts),
+        N(Q.world, 0, CL_WORLDS.length - 1) && (iA.world = Q.world),
+        N(Q.daily?.last, -1, 1e6) && N(Q.daily?.streak, 0, 1e6) && (iA.daily = { last: Q.daily.last, streak: Q.daily.streak }),
+        N(Q.week?.id, -1, 1e6) && N(Q.week?.best, 0, 1e8) && (iA.week = { id: Q.week.id, best: Q.week.best }),
+        typeof Q.cupNote == "string" && (iA.cupNote = Q.cupNote.slice(0, 80)));
+      Q.bag || ["chili", "magnet"].forEach((A) => iA.upg[A] > 0 && iA.bag.push(A));
       // saves from the first Bird Brain build kept a single mission counter and auto-worn gear
       if (Number.isInteger(Q.mission)) for (let A = 0; A < Math.min(CL_MISSIONS.length, Q.mission); A++) iA.done[A] = 1;
       Array.isArray(Q.done) && Q.done.forEach((A, B) => B < CL_MISSIONS.length && A && (iA.done[B] = 1));
@@ -407,6 +452,7 @@ void main(){
   } catch {
     iA.offline = !0;
   }
+  (iA.Week(), iA.Apply(), iA.DailyReady() && location.hash !== "#qa" && (iA.panel = "daily"));
   var nB,
     IQ,
     ss,
@@ -524,8 +570,8 @@ void main(){
         (iA.paused ? (iA.paused = !1) : iA.Suspend(), (DQ = !1), (iA.held = !1)),
       !iA.paused)
     ) {
-      if (iA.shop) {
-        Q.code === "Escape" && (iA.shop = !1);
+      if (iA.shop || iA.panel) {
+        Q.code === "Escape" && ((iA.shop = !1), (iA.panel = null));
         return;
       }
       if (Q.code === "Space" && lg === null) {
@@ -533,7 +579,7 @@ void main(){
           zG();
           return;
         }
-        iA.mode === 0 ? (iA.Aim(1.7, 1.05), (DQ = !0)) : iA.mode === 2 && (iA.Flap(), (iA.glide = !0));
+        iA.mode === 0 ? !iA.panel && iA.CanFly() && (iA.Aim(1.7, 1.05), (DQ = !0)) : iA.mode === 2 && (iA.Flap(), (iA.glide = !0));
       }
       ((Q.code === "ArrowDown" || Q.code === "KeyS") && iA.Dive(),
         Q.code === "KeyB" && iA.Dash(),
@@ -568,7 +614,7 @@ void main(){
   function pG(Q) {
     let A = Math.min(0.09, Math.max(0, (Q - TG) / 1e3));
     if (((TG = Q), !iA.paused && qB >= 1)) {
-      for (Es += A; Es >= iA.dt; ) (iA.Tick(), (Es -= iA.dt));
+      for (Es += A * (iA.slow > 0 && iA.mode === 2 ? 0.5 : 1); Es >= iA.dt; ) (iA.Tick(), (Es -= iA.dt));
       iA.Track(A, qB);
     }
     (iA.mode === 4 && iA.serial !== mG && (is(), (mG = iA.serial)), sQ(), HG(), requestAnimationFrame(pG));
@@ -590,6 +636,7 @@ void main(){
       location.hash === "#qa" &&
         (window.test = {
           game: iA,
+          data: { shop: CL_SHOP, art: CL_ART, worlds: CL_WORLDS, sets: CL_SETS, tint: CLtint, DT },
           world: NG,
           renderer: VI,
           draw: HG,

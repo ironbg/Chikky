@@ -15,7 +15,7 @@ def main():
     entries = ",\n".join(f'    {json.dumps(key)}: "{b64(ASSETS / name)}"' for key, name in manifest)
     assets_js = "  var XI = {\n" + entries + "\n  };\n"
     script = "".join(
-        (SRC / name).read_text() for name in ("engine.js", "game.js", "art.js")
+        (SRC / name).read_text() for name in ("engine.js", "items.js", "game.js", "art.js", "art2.js")
     ) + assets_js + (SRC / "boot.js").read_text()
     shell = (SRC / "shell.html").read_text()
     html = shell.replace("{{FONT}}", b64(ASSETS / "lilita.ttf")).replace("{{SCRIPT}}", script)
