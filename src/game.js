@@ -89,6 +89,8 @@
         IA(this, "mission", 0);
         IA(this, "far", 0);
         IA(this, "farts", 0);
+        IA(this, "trials", { h: 0, v: 0, d: 0 });
+        IA(this, "trialNote", "");
         IA(this, "fartTime", 0);
         IA(this, "fuel", 0);
         IA(this, "fuelMax", 0);
@@ -552,6 +554,17 @@
               (this.vx = this.Clamp(this.vx + (this.precision ? 3.1 : 1.53), 10, 21)),
               (this.energy = Math.min(100, this.energy + (this.precision ? 43 : 21))),
               this.Cue(6 + A))
+            : !this.dizzy && !this.Hop() && this.vx > 9 && -this.vy < 0.75 * this.vx && -this.vy < 9
+            ? ((this.streak = 0),
+              (this.chain = 0),
+              (this.vx *= 0.94),
+              (this.vy = 0),
+              (this.y = 0.633),
+              (this.mode = 3),
+              (this.rest = Math.max(this.rest || 0, 1.2 + 0.4 * this.Roll())),
+              this.Stat("skids"),
+              this.Cue(9),
+              this.Quip(["SKIDDING!", "BELLY SLIDE!", "ZOOOM!"], !0))
             : ((this.streak = 0),
               (this.chain = 0),
               (this.vx *= this.dizzy ? 0.2 : this.Hop() ? 0.88 + 0.03 * this.Hop() : Math.min(0.93, 0.714 + 0.06 * this.Roll())),
@@ -563,6 +576,30 @@
                   ? (this.left.revive--, (this.vy = 8), (this.vx = Math.max(this.vx, 9)), this.Quip(["SPRING BACK!", "NOT DONE YET!"], !0))
                   : ((this.mode = 3), (this.rest = 0.67 + (this.dizzy ? 0.5 : Math.min(3, 0.75 * this.Roll()))), (this.vy = 0)))),
           (this.dive = !1));
+      }
+      Trials() {
+        let A = [];
+        for (let B of CL_TRIALS) {
+          let g = B.key == "d" ? this.Distance() : this.stats[B.key] || 0;
+          let w = this.trials[B.key] || 0;
+          for (; (this.trials[B.key] || 0) < 5 && g >= B.steps[this.trials[B.key] || 0]; ) {
+            let C = this.trials[B.key] || 0;
+            ((this.trials[B.key] = C + 1), (this.earnings += B.coins[C]), (this.gemsWon += B.gems[C]));
+          }
+          this.trials[B.key] > w && A.push(B.label + " " + "\u2605".repeat(this.trials[B.key]));
+        }
+        this.trialNote = A.length ? "TRIAL CLEARED:  " + A.join("   ") : "";
+      }
+      TrialLine() {
+        let A = [];
+        for (let B of CL_TRIALS) {
+          let g = this.trials[B.key] || 0;
+          g < 5 && A.push(B.steps[g] + B.unit);
+        }
+        return A.length ? "Next trials:  " + A.join("  \u2022  ") : "All trials cleared!";
+      }
+      TrialStars() {
+        return (this.trials.h || 0) + (this.trials.v || 0) + (this.trials.d || 0);
       }
       Hop() {
         return this.fx.hop || 0;
@@ -584,6 +621,7 @@
             Math.floor(this.Distance() / 10)),
           (this.earnings = Math.round(this.earnings * (1 + (this.fx.coin || 0) + (CL_WORLDS[this.world] || CL_WORLDS[0]).coin))),
           (this.gemsWon = this.gemsFlight + (this.fx.gemc ? Math.floor(this.Distance() / 500) : 0)),
+          this.Trials(),
           (this.gems = Math.min(99999, this.gems + this.gemsWon)),
           this.Week(),
           (this.week.best = Math.max(this.week.best, this.Distance())),
@@ -772,7 +810,7 @@
         }
         let C = 1 - Math.exp(-B * 7.8);
         this.mode <= 1 && Math.abs(this.cx - 2.56) > 3 && (C = 1);
-        let E = this.mode <= 1 ? 7.65 : this.Clamp(8.15 + this.vx * 0.147 + Math.max(0, this.y - 6) * 0.36, 8.15, 13);
+        let E = this.mode <= 1 ? 7.65 : this.Clamp(8.15 + this.vx * 0.147 + Math.max(0, this.y - 5) * 0.5, 8.15, 19);
         E *= Math.max(1, 1.58 / g);
         let I = this.mode <= 1 ? 2.56 : Math.min(4.3, this.vx * 0.245),
           w = this.mode <= 1 ? 2.463 : Math.max(E * 0.369, this.y - 0.43 + this.vy * 0.108);
@@ -1692,12 +1730,14 @@
                 this.ui.Text("RESUME", B, 530, 48, this.milk, 5))
               : (this.Banner(this.record ? "NEW RECORD!" : this.crashed ? "CRASH LANDING" : "TOUCHDOWN", B, 148, 59, this.gold),
                 this.ui.Text("" + this.Distance() + " m", B, 237, 80, this.milk, 7),
-                this.ui.Text("Best  " + this.best + " m", B, 301, 30, this.ink, 0),
+                this.ui.Text("Best  " + this.best + " m     \u2605 " + this.TrialStars() + "/15 trials", B, 301, 30, this.ink, 0),
                 this.ui.Icon(0, B - 152, 360, 54),
                 this.ui.Text("" + this.coins, B - 96, 360, 37, this.ink, 0),
                 this.ui.Icon(1, B + 54, 360, 54),
                 this.ui.Text("" + this.eggs, B + 105, 360, 37, this.ink, 0),
-                this.leveled
+                this.trialNote
+                  ? this.ui.Text(this.trialNote, B, 415, 24, "#b06ad6", 0)
+                  : this.leveled
                   ? this.ui.Text("LEVEL UP!  You are now level " + this.level, B, 415, 30, "#df8310", 0)
                   : this.ui.Text("" + this.hits + " bounces    /    " + this.maxStreak + "x best combo", B, 415, 28, this.ink, 0),
                 this.ui.Text("+" + this.earnings + " coins" + (this.gemsWon ? "   +" + this.gemsWon + " gems" : " earned"), B, 472, 39, this.gold, 4),
@@ -1706,7 +1746,7 @@
                 this.ui.Text("FLY AGAIN", B + 104, 551, 38, this.milk, 4),
                 this.Button(B - 170, 553, 150, 81, "#ffca28", "#df8310"),
                 this.ui.Text("SHOP", B - 170, 551, 38, this.milk, 4),
-                this.ui.Text(this.MissionLine(), B, 690, 28, this.milk, 4)),
+                this.ui.Text(this.trialNote ? this.TrialLine() : this.MissionLine(), B, 690, 28, this.milk, 4)),
             this.offline && this.ui.Text("Storage unavailable  \u2022  Session only", B, 680, 27, this.milk, 3));
           return;
         }

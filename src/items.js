@@ -225,6 +225,12 @@
       { gems: 10, coins: 500, gifts: 1 },
     ],
     CL_BOTS = ["Eggbert", "Sir Peckalot", "Drumstick Dan", "Nugget", "Henrietta", "Bok Bok", "Featherstone", "Coop Captain", "Lady Cluck"],
+    // Tiered trials: each stat has 5 steps; clearing one pays coins and gems once
+    CL_TRIALS = [
+      { key: "h", label: "HEIGHT", unit: " m high", steps: [15, 40, 80, 150, 250], coins: [40, 120, 300, 700, 1500], gems: [0, 1, 2, 4, 8] },
+      { key: "v", label: "SPEED", unit: " km/h", steps: [180, 230, 280, 330, 380], coins: [40, 120, 300, 700, 1500], gems: [0, 1, 2, 4, 8] },
+      { key: "d", label: "DISTANCE", unit: " m", steps: [200, 600, 1500, 3000, 6000], coins: [40, 120, 300, 700, 1500], gems: [0, 1, 2, 4, 8] },
+    ],
     CL_MISSIONS = [
       { text: "Fly 100 m", reward: 20, test: (Q) => Q.Distance() >= 100 },
       { text: "Bonk into a tree", reward: 25, test: (Q) => Q.stats.trees >= 1 },

@@ -33,6 +33,9 @@ open dist/index.html      # any browser with WebGL 2; play in landscape on phone
 | **Tail slot** | Pants worn on the tail: Cracker Pants (1 BLAST), Gassy Pants (3 farts), Turbo Pants (5 stronger farts). |
 | **Helmets** | Hard Hat and Steel Helmet absorb 5 and 7 crashes per flight; the Beanie Copter cuts gravity by about 29%. |
 | **TRACK tab** | Buy route helpers that add banana peels, steam geysers, whirlwinds (lift you up) and super pads to every world. |
+| **Trials** | 15 tiered goals (5 each for height, speed and distance) that pay coins and gems once. |
+| **Belly skid** | A fast, shallow landing skids along the ground instead of bouncing. |
+| **Altitude camera** | The camera zooms out further the higher you fly. |
 | **Fart boost** | Tap the FART button (or `Q`) for a burst forward and up. Charges per flight = Burrito level. |
 | **Bottle Rocket** | Hold the rocket button (or `R` / `Shift`) to burn fuel and climb. |
 | **Missions** | 14 goals with coin rewards ("Bonk into a tree", "Use a fart boost", "Fly 1000 m"...). |

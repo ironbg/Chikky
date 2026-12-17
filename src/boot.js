@@ -409,6 +409,7 @@ void main(){
           daily: iA.daily,
           week: iA.week,
           cupNote: iA.cupNote,
+          trials: iA.trials,
         }),
       );
     } catch {
@@ -438,7 +439,7 @@ void main(){
         N(Q.world, 0, CL_WORLDS.length - 1) && (iA.world = Q.world),
         N(Q.daily?.last, -1, 1e6) && N(Q.daily?.streak, 0, 1e6) && (iA.daily = { last: Q.daily.last, streak: Q.daily.streak }),
         N(Q.week?.id, -1, 1e6) && N(Q.week?.best, 0, 1e8) && (iA.week = { id: Q.week.id, best: Q.week.best }),
-        typeof Q.cupNote == "string" && (iA.cupNote = Q.cupNote.slice(0, 80)));
+        typeof Q.cupNote == "string" && (iA.cupNote = Q.cupNote.slice(0, 80)), Q.trials && typeof Q.trials == "object" && (iA.trials = { h: Math.min(5, Q.trials.h | 0), v: Math.min(5, Q.trials.v | 0), d: Math.min(5, Q.trials.d | 0) }));
       Q.bag || ["chili", "magnet"].forEach((A) => iA.upg[A] > 0 && iA.bag.push(A));
       // saves from the first Bird Brain build kept a single mission counter and auto-worn gear
       if (Number.isInteger(Q.mission)) for (let A = 0; A < Math.min(CL_MISSIONS.length, Q.mission); A++) iA.done[A] = 1;
