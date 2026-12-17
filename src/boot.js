@@ -319,6 +319,10 @@ void main(){
     Icon(Q, A, B, g) {
       eB.drawImage(ts, Q * 128, 0, 128, 128, A - g / 2, B - g / 2, g, g);
     },
+    Art(Q, A, B, g, C = 0, E = 0, I = 1, w = 1) {
+      let s = CL_ART[Q];
+      s && (eB.save(), (eB.globalAlpha = I), eB.translate(A, B), eB.rotate(C), eB.scale((w * g) / 100, g / 100), (eB.lineJoin = "round"), (eB.lineCap = "round"), s(eB, E), eB.restore());
+    },
     Glyph(Q, A, B, g) {
       ((eB.font = g + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'),
         (eB.textAlign = "center"),
@@ -369,7 +373,10 @@ void main(){
           reduced: iA.reduced,
           muted: iA.muted,
           upg: iA.upg,
-          mission: iA.mission,
+          equip: iA.equip,
+          done: iA.done,
+          level: iA.level,
+          xp: iA.xp,
         }),
       );
     } catch {
@@ -383,8 +390,19 @@ void main(){
         Number.isInteger(Q[A]) && Q[A] >= 0 && Q[A] <= 99999999 && (iA[A] = Q[A]);
       for (let A of ["muted", "reduced"]) typeof Q[A] == "boolean" && (iA[A] = Q[A]);
       for (let A of CL_SHOP)
-        Number.isInteger(Q.upg?.[A.key]) && (iA.upg[A.key] = Math.max(0, Math.min(A.max, Q.upg[A.key])));
-      Number.isInteger(Q.mission) && (iA.mission = Math.max(0, Math.min(CL_MISSIONS.length, Q.mission)));
+        Number.isInteger(Q.upg?.[A.key]) && (iA.upg[A.key] = Math.max(0, Math.min(A.kind == "use" ? 999 : A.max || 1, Q.upg[A.key])));
+      for (let A of CL_SLOTS) {
+        let B = Q.equip?.[A];
+        typeof B == "string" && CL_SHOP.some((g) => g.key == B && g.slot == A) && (iA.equip[A] = B);
+      }
+      // saves from the first Bird Brain build kept a single mission counter and auto-worn gear
+      if (Number.isInteger(Q.mission)) for (let A = 0; A < Math.min(CL_MISSIONS.length, Q.mission); A++) iA.done[A] = 1;
+      Array.isArray(Q.done) && Q.done.forEach((A, B) => B < CL_MISSIONS.length && A && (iA.done[B] = 1));
+      Q.equip || (iA.upg.helmet && (iA.equip.head = "helmet"), iA.upg.rocket && (iA.equip.back = "rocket"), iA.upg.skates && (iA.equip.feet = "skates"));
+      Number.isInteger(Q.level) && Q.level >= 1 && Q.level < 100 && (iA.level = Q.level);
+      Q.level === void 0 && (iA.level = Math.max(1, ...CL_SHOP.filter((A) => iA.upg[A.key] > 0).map((A) => A.lv)));
+      Number.isInteger(Q.xp) && Q.xp >= 0 && (iA.xp = Q.xp);
+      iA.Apply();
     }
   } catch {
     iA.offline = !0;

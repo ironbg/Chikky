@@ -14,15 +14,37 @@
       { text: "Fly 1000 m", reward: 200, test: (Q) => Q.Distance() >= 1000 },
       { text: "Moo-boost off 3 cows in one flight", reward: 150, test: (Q) => Q.stats.cows >= 3 },
       { text: "Fly 2000 m", reward: 400, test: (Q) => Q.Distance() >= 2000 },
+      { text: "Launch with a Hot Chili", reward: 60, test: (Q) => Q.spicy && Q.mode >= 2 },
+      { text: "Hop 3 times on Spring Boots", reward: 120, test: (Q) => Q.stats.hops >= 3 },
+      { text: "Grab 40 coins in one flight", reward: 150, test: (Q) => Q.coins >= 40 },
+      { text: "Fly 3000 m", reward: 600, test: (Q) => Q.Distance() >= 3000 },
     ],
+    CL_TABS = ["LAUNCH", "FLIGHT", "GEAR", "BOOSTS", "STYLE"],
+    CL_SLOTS = ["head", "back", "feet", "style"],
+    // kind: up = upgrade levels, gear = owned + equipped in a slot (levels if max > 1), use = consumable stock
     CL_SHOP = [
-      { key: "band", name: "Super Slingshot", info: "Launch much harder", glyph: "\u{1F3AF}", max: 5, cost: [30, 70, 150, 300, 550] },
-      { key: "wings", name: "Big Wings", info: "Stronger flaps, longer glides", glyph: "\u{1FAB6}", max: 5, cost: [35, 80, 170, 320, 600] },
-      { key: "skates", name: "Roller Skates", info: "Keep rolling after landing", glyph: "\u{1F6FC}", max: 3, cost: [40, 110, 250] },
-      { key: "fart", name: "Bean Burrito", info: "Fart boosts per flight", glyph: "\u{1F4A8}", max: 3, cost: [60, 160, 380] },
-      { key: "helmet", name: "Bucket Helmet", info: "Survive a crash per level", glyph: "\u{1FAA3}", max: 3, cost: [70, 180, 400] },
-      { key: "rocket", name: "Bottle Rocket", info: "Hold for rocket thrust", glyph: "\u{1F680}", max: 3, cost: [120, 300, 650] },
+      { key: "band", tab: 0, kind: "up", art: "sling", name: "Super Slingshot", info: "Launch much harder", max: 5, cost: [30, 70, 150, 300, 550], lv: 1 },
+      { key: "chili", tab: 0, kind: "use", art: "chili", name: "Hot Chili", info: "Spicy Shot: +30% launch, 1 flight", cost: [25], lv: 2 },
+      { key: "shoe", tab: 0, kind: "up", art: "horseshoe", name: "Lucky Horseshoe", info: "+20% coins earned per level", max: 3, cost: [90, 220, 480], lv: 3 },
+      { key: "wings", tab: 1, kind: "up", art: "feather", name: "Big Wings", info: "Stronger flaps, longer glides", max: 5, cost: [35, 80, 170, 320, 600], lv: 1 },
+      { key: "goggles", tab: 1, kind: "gear", slot: "head", art: "goggles", name: "Aviator Goggles", info: "Gliding costs 35% less energy", cost: [150], lv: 3 },
+      { key: "balloon", tab: 1, kind: "gear", slot: "back", art: "balloon", name: "Party Balloon", info: "Fall slower, float longer", cost: [260], lv: 3 },
+      { key: "propeller", tab: 1, kind: "gear", slot: "head", art: "propeller", name: "Propeller Cap", info: "Hold to hover while gliding", cost: [420], lv: 6 },
+      { key: "helmet", tab: 2, kind: "gear", slot: "head", art: "bucket", name: "Bucket Helmet", info: "Survive one crash per level", max: 3, cost: [70, 180, 400], lv: 1 },
+      { key: "skates", tab: 2, kind: "gear", slot: "feet", art: "skates", name: "Roller Skates", info: "Keep rolling after landing", max: 3, cost: [40, 110, 250], lv: 2 },
+      { key: "boots", tab: 2, kind: "gear", slot: "feet", art: "boots", name: "Spring Boots", info: "Bounce off the ground", cost: [320], lv: 5 },
+      { key: "fart", tab: 3, kind: "up", art: "burrito", name: "Bean Burrito", info: "Fart boosts per flight", max: 3, cost: [60, 160, 380], lv: 1 },
+      { key: "magnet", tab: 3, kind: "use", art: "magnet", name: "Corn Magnet", info: "Pulls in coins, 1 flight", cost: [30], lv: 4 },
+      { key: "rocket", tab: 3, kind: "gear", slot: "back", art: "rocket", name: "Bottle Rocket", info: "Hold for rocket thrust", max: 3, cost: [120, 300, 650], lv: 4 },
+      { key: "jetpack", tab: 3, kind: "gear", slot: "back", art: "churn", name: "Milk Jetpack", info: "Huge, long-lasting thrust", cost: [950], lv: 8 },
+      { key: "stache", tab: 4, kind: "gear", slot: "style", art: "stache", name: "Fancy Mustache", info: "Very distinguished", cost: [40], lv: 1 },
+      { key: "bowtie", tab: 4, kind: "gear", slot: "style", art: "bowtie", name: "Polka Bow Tie", info: "Dressed for the crash", cost: [50], lv: 1 },
+      { key: "cape", tab: 4, kind: "gear", slot: "style", art: "cape", name: "Hero Cape", info: "Looks heroic. Mostly.", cost: [80], lv: 2 },
+      { key: "chain", tab: 4, kind: "gear", slot: "style", art: "chain", name: "Gold Chain", info: "Maximum bling", cost: [300], lv: 5 },
     ];
+  function CL_Need(Q) {
+    return 60 + 45 * Q;
+  }
   var Is = class {
       constructor() {
         IA(this, "baseSpeed", 6);
@@ -88,7 +110,15 @@
         IA(this, "sounds", new Int32Array(12));
         IA(this, "count", 0);
         // --- Bird Brain edition: upgrades, boosts, obstacles, missions ---
-        IA(this, "upg", { band: 0, wings: 0, skates: 0, fart: 0, helmet: 0, rocket: 0 });
+        IA(this, "upg", Object.fromEntries(CL_SHOP.map((Q) => [Q.key, 0])));
+        IA(this, "equip", { head: "", back: "", feet: "", style: "" });
+        IA(this, "done", []);
+        IA(this, "level", 1);
+        IA(this, "xp", 0);
+        IA(this, "leveled", 0);
+        IA(this, "spicy", !1);
+        IA(this, "magnet", !1);
+        IA(this, "fx", {});
         IA(this, "mission", 0);
         IA(this, "far", 0);
         IA(this, "farts", 0);
@@ -111,15 +141,36 @@
         IA(this, "toastTime", 0);
         IA(this, "stats", {});
       }
+      Worn(A) {
+        let B = CL_SHOP.find((g) => g.key == A);
+        return !!B && this.equip[B.slot] == A && this.upg[A] > 0;
+      }
       Apply() {
-        let A = this.upg;
+        let A = this.upg,
+          B = (this.fx = {
+            skates: this.Worn("skates") ? A.skates : 0,
+            boots: this.Worn("boots"),
+            balloon: this.Worn("balloon"),
+            propeller: this.Worn("propeller"),
+            goggles: this.Worn("goggles"),
+            jetpack: this.Worn("jetpack"),
+          });
         ((this.springSpeed = 12.5 * (1 + 0.1 * A.band)),
           (this.wingLift = 6.7 + 0.45 * A.wings),
-          (this.glideDrain = 18 - 2.2 * A.wings),
+          (this.glideDrain = (18 - 2.2 * A.wings) * (B.goggles ? 0.65 : 1)),
           (this.farts = A.fart),
-          (this.fuelMax = A.rocket > 0 ? 0.9 + 0.55 * A.rocket : 0),
+          (this.fuelMax = B.jetpack ? 3.2 : this.Worn("rocket") ? 0.9 + 0.55 * A.rocket : 0),
           (this.fuel = this.fuelMax),
-          (this.helmets = A.helmet));
+          (this.helmets = this.Worn("helmet") ? A.helmet : 0));
+      }
+      Active() {
+        let A = [];
+        for (let B = 0; B < CL_MISSIONS.length && A.length < 3; B++) this.done[B] || A.push(B);
+        return A;
+      }
+      LevelUp() {
+        for (; this.xp >= CL_Need(this.level) && this.level < 99; )
+          ((this.xp -= CL_Need(this.level)), this.level++, this.leveled++, (this.bank += 20 * this.level));
       }
       Stat(A, B = 1) {
         this.stats[A] = (this.stats[A] || 0) + B;
@@ -184,14 +235,15 @@
         }
       }
       Missions() {
-        let A = CL_MISSIONS[this.mission];
-        !A ||
-          !A.test(this) ||
-          ((this.bank = Math.min(99999999, this.bank + A.reward)),
-          this.mission++,
-          (this.toast = "MISSION DONE: " + A.text.toUpperCase() + "  +" + A.reward),
-          (this.toastTime = 3),
-          this.Cue(11));
+        for (let B of this.Active()) {
+          let A = CL_MISSIONS[B];
+          A.test(this) &&
+            ((this.done[B] = 1),
+            (this.bank = Math.min(99999999, this.bank + A.reward)),
+            (this.toast = "MISSION DONE: " + A.text.toUpperCase() + "  +" + A.reward),
+            (this.toastTime = 3),
+            this.Cue(11));
+        }
       }
       CanFart() {
         return this.mode == 2 && this.farts > 0 && !this.dizzy && this.fartTime < 0.3;
@@ -297,6 +349,11 @@
             return;
           }
           ((this.mode = 2), this.serial++, this.Cue(1));
+          ((this.spicy = this.upg.chili > 0),
+            this.spicy && (this.upg.chili--, (this.vx *= 1.3), (this.vy *= 1.3), this.Quip(["SPICY SHOT!", "HOT HOT HOT!"], !0)),
+            (this.magnet = this.upg.magnet > 0),
+            this.magnet && this.upg.magnet--,
+            this.save && this.save());
         }
       }
       Flap() {
@@ -357,9 +414,9 @@
         for (let B = A; B < A + 21; B++) {
           if (this.taken[B % 320] == B) continue;
           let g = this.LootX(B) - this.x;
-          if (g > 1.2) break;
+          if (g > (this.magnet ? 2.6 : 1.2)) break;
           let C = this.LootY(B) - this.y;
-          g * g + C * C > 1.09 ||
+          g * g + C * C > (this.magnet ? 5.5 : 1.09) ||
             ((this.taken[B % 320] = B),
             (this.lootX = this.x + g),
             (this.lootY = this.y + C),
@@ -393,11 +450,12 @@
               this.Cue(6 + A))
             : ((this.streak = 0),
               (this.chain = 0),
-              (this.vx *= this.dizzy ? 0.2 : 0.714 + 0.06 * this.upg.skates),
-              (this.vy = Math.min(9, -this.vy * 0.542)),
+              (this.vx *= this.dizzy ? 0.2 : this.fx.boots ? 0.9 : 0.714 + 0.06 * this.fx.skates),
+              (this.vy = this.fx.boots && !this.dizzy ? Math.min(11, Math.max(4, -this.vy * 0.8)) : Math.min(9, -this.vy * 0.542)),
+              this.fx.boots && this.Stat("hops"),
               this.Cue(6),
-              (this.dizzy || this.vy < 2.39 || this.vx < 2.94) &&
-                ((this.mode = 3), (this.rest = 0.67 + (this.dizzy ? 0.5 : 0.75 * this.upg.skates)), (this.vy = 0))),
+              (this.dizzy || this.vy < 2.39 || this.vx < (this.fx.boots ? 4 : 2.94)) &&
+                ((this.mode = 3), (this.rest = 0.67 + (this.dizzy ? 0.5 : 0.75 * this.fx.skates)), (this.vy = 0))),
           (this.dive = !1));
       }
       Finish() {
@@ -412,8 +470,12 @@
             this.hits +
             this.maxStreak * this.chainValue +
             Math.floor(this.Distance() / 10)),
+          (this.earnings = Math.round(this.earnings * (1 + 0.2 * this.upg.shoe))),
           (this.bank = Math.min(99999999, this.bank + this.earnings)),
           (this.nest = Math.min(99999999, this.nest + this.eggs)),
+          (this.xp += Math.floor(this.Distance() / 4) + this.coins + 5 * this.eggs),
+          (this.leveled = 0),
+          this.LevelUp(),
           this.flights++,
           (this.mode = 4),
           this.Cue(this.record ? 11 : 10));
@@ -442,7 +504,7 @@
         if (((this.elapsed += this.dt), (this.scale = 0.58 + 0.42 * Math.exp(-this.elapsed * 4.5)), this.mode == 3)) {
           ((this.rest -= this.dt),
             (this.x += this.vx * this.dt),
-            (this.vx *= this.dizzy ? 0.9 : 0.958 + 0.009 * this.upg.skates),
+            (this.vx *= this.dizzy ? 0.9 : 0.958 + 0.009 * this.fx.skates),
             (this.roll -= this.vx * this.dt * 1.76),
             (this.far = Math.max(this.far, this.x)),
             this.Obstacles(),
@@ -455,13 +517,13 @@
         ((this.glideWeight += ((B ? 1 : 0) - this.glideWeight) * 0.151),
           (this.diveWeight += ((this.dive ? 1 : 0) - this.diveWeight) * 0.18),
           B && (this.energy = Math.max(0, this.energy - this.glideDrain * this.dt)));
-        let g = this.dive ? 32 : B ? 6.4 : this.fallGravity;
+        let g = this.dive ? 32 : B ? (this.fx.propeller ? 3.6 : this.fx.balloon ? 5.2 : 6.4) : this.fallGravity * (this.fx.balloon && this.vy < 0 ? 0.78 : 1);
         this.thrust && this.fuel > 0 && !this.dizzy
           ? ((this.fuel = Math.max(0, this.fuel - this.dt)),
             (this.burn = Math.min(1, this.burn + this.dt * 6)),
             (this.dive = !1),
-            (this.vx = Math.min(23, this.vx + 15 * this.dt)),
-            (this.vy = Math.min(9, this.vy + 31 * this.dt)),
+            (this.vx = Math.min(this.fx.jetpack ? 26 : 23, this.vx + (this.fx.jetpack ? 19 : 15) * this.dt)),
+            (this.vy = Math.min(9, this.vy + (this.fx.jetpack ? 34 : 31) * this.dt)),
             this.Stat("rocket", this.dt))
           : (this.burn = Math.max(0, this.burn - this.dt * 5));
         if (
@@ -492,8 +554,16 @@
         IA(this, "cx", 2.56);
         IA(this, "cy", 2.463);
         IA(this, "span", 7.65);
+        IA(this, "rigY", 2.71);
+        IA(this, "rigRoll", 0);
       }
       Track(B, g) {
+        if (((this.boughtTime = Math.max(0, (this.boughtTime || 0) - B)), this.shop)) {
+          let A = 1 - Math.exp(-B * 6),
+            I = 5;
+          ((this.cx += (this.x + (0.315 * g * 720 * I) / 720 - this.cx) * A), (this.cy += (this.y + 0.35 - this.cy) * A), (this.span += (I - this.span) * A));
+          return;
+        }
         let C = 1 - Math.exp(-B * 7.8);
         this.mode <= 1 && Math.abs(this.cx - 2.56) > 3 && (C = 1);
         let E = this.mode <= 1 ? 7.65 : this.Clamp(8.15 + this.vx * 0.147 + Math.max(0, this.y - 6) * 0.36, 8.15, 13);
@@ -606,7 +676,8 @@
           _spin = this.dizzy && this.mode == 2 ? this.spin : 0,
           o = this.scale,
           e = 1 + 0.57 * t - 0.147 * E - 0.28 * s + 0.132 * D + 0.185 * I - 0.085 * M;
-        this.view.Put("Chicky", this.x, this.y + t + o * (0.043 * i - 0.214 * s), 0.19, o * (2 - e), o * e, o, P + _spin, J);
+        ((this.rigY = this.y + t + o * (0.043 * i - 0.214 * s)), (this.rigRoll = P + _spin));
+        this.view.Put("Chicky", this.x, this.rigY, 0.19, o * (2 - e), o * e, o, P + _spin, J);
         let a = this.Clamp((Math.abs((B % 4) - 2.44) - 0.021) * 17, 0.045, 1),
           L = 1 - 0.93 * s,
           f = Math.min(a, L) * (1 - 0.19 * E - 0.224 * G),
@@ -913,54 +984,195 @@
         IA(this, "held", !1);
         IA(this, "shop", !1);
         IA(this, "rocketHeld", !1);
+        IA(this, "tab", 0);
+        IA(this, "bought", "");
+        IA(this, "boughtTime", 0);
         IA(this, "save", null);
       }
       Cost(A) {
         let B = this.upg[A.key];
-        return B >= A.max ? 0 : A.cost[B];
+        return A.kind == "use" ? A.cost[0] : B >= (A.max || 1) ? 0 : A.cost[B];
       }
       Buy(A) {
         let B = this.Cost(A);
-        !B || this.bank < B || ((this.bank -= B), this.upg[A.key]++, this.Apply(), this.Cue(4), this.save && this.save());
+        !B ||
+          this.bank < B ||
+          this.level < A.lv ||
+          ((this.bank -= B),
+          this.upg[A.key]++,
+          A.kind == "gear" && this.upg[A.key] == 1 && (this.equip[A.slot] = A.key),
+          this.Apply(),
+          (this.bought = A.key),
+          (this.boughtTime = 0.6),
+          this.Cue(4),
+          this.save && this.save());
       }
-      ShopLayout() {
-        let A = Math.min(this.width - 40, 1040),
-          B = (A - 100) / 3;
-        return CL_SHOP.map((g, C) => ({ item: g, x: this.width / 2 + ((C % 3) - 1) * (B + 26), y: C < 3 ? 268 : 452, w: B, h: 168 }));
+      Wear(A) {
+        A.kind != "gear" ||
+          this.upg[A.key] < 1 ||
+          ((this.equip[A.slot] = this.equip[A.slot] == A.key ? "" : A.key), this.Apply(), this.Cue(2), this.save && this.save());
+      }
+      Screen(B, g) {
+        let C = 720 / this.span;
+        return [this.width / 2 + (B - this.cx) * C, 360 - (g - this.cy) * C, C];
+      }
+      ShopRect() {
+        let A = this.width * 0.37,
+          B = this.width - this.safe - 12;
+        return [A, B, B - A];
+      }
+      ShopCards() {
+        let [A, , B] = this.ShopRect(),
+          g = (B - 60) / 2,
+          C = 268;
+        return CL_SHOP.filter((E) => E.tab == this.tab).map((E, I) => ({
+          item: E,
+          x: A + 20 + g / 2 + (I % 2) * (g + 20),
+          y: 118 + C / 2 + Math.floor(I / 2) * (C + 14),
+          w: g,
+          h: C,
+        }));
+      }
+      SlotXY(A) {
+        let B = this.width * 0.185,
+          g = Math.min(96, this.width * 0.075);
+        return [B + (A - 1.5) * g, 566, g * 0.84];
       }
       PaintShop() {
-        let A = this.width / 2,
-          B = Math.min(this.width - 40, 1040);
-        (this.ui.Box(A, 360, this.width, 720, 0, "#102846c0"),
-          this.ui.Box(A, 368, B + 16, 676, 50, this.ink),
-          this.ui.Box(A, 364, B, 660, 44, "#eda445"),
-          this.ui.Box(A, 357, B - 2, 650, 44, "#fff1c8"),
-          this.Banner("FARM SHOP", A, 92, 58, this.milk),
-          this.ui.Icon(0, A + B / 2 - 150, 92, 52),
-          this.ui.Text("" + this.bank, A + B / 2 - 80, 92, 36, this.ink, 0));
-        for (let { item: g, x: C, y: E, w: I, h: w } of this.ShopLayout()) {
-          let s = this.upg[g.key],
-            D = this.Cost(g),
-            M = D > 0 && this.bank >= D,
-            G = Math.min(1, I / 300);
-          (this.ui.Box(C, E + 3, I, w, 26, "#d98b3a"),
-            this.ui.Box(C, E, I, w, 26, "#ffe3a6"),
-            this.ui.Glyph(g.glyph, C - I / 2 + 44 * G, E - 42, 52 * G),
-            this.ui.Text(g.name, C + 26 * G, E - 50, 29 * G, this.ink, 0),
-            this.ui.Text(g.info, C, E - 8, 20 * G, "#7a4a1e", 0));
-          for (let Y = 0; Y < g.max; Y++)
-            this.ui.Box(C + (Y - (g.max - 1) / 2) * 30 * G, E + 22, 22 * G, 12, 6, Y < s ? "#7dd938" : "#c9a97a");
-          D
-            ? (this.Button(C, E + 58, I - 34, 46, M ? "#7dd938" : "#9fb0c0", M ? "#439527" : "#6b7c8c"),
-              this.ui.Icon(0, C - 34, E + 56, 38),
-              this.ui.Text("" + D, C + 18, E + 55, 28, this.milk, 3))
-            : this.ui.Text("MAXED OUT!", C, E + 56, 28, "#439527", 0);
+        let [A, B, g] = this.ShopRect(),
+          C = this.width * 0.185,
+          E = Math.min(1, g / 780);
+        // left: title, wallet, level
+        (this.Banner("FARM SHOP", C, 62, Math.min(62, this.width * 0.05), this.milk),
+          this.ui.Box(C, 128, 250, 50, 25, "#163451d9"),
+          this.ui.Icon(0, C - 92, 126, 50),
+          this.ui.Text("" + this.bank, C + 12, 127, 32, this.milk, 0));
+        for (let I = 0; I < 4; I++) {
+          let [w, s, D] = this.SlotXY(I),
+            M = CL_SLOTS[I],
+            G = this.equip[M],
+            Y = G && CL_SHOP.find((k) => k.key == G);
+          (this.ui.Box(w, s + 3, D, D, D / 2, this.ink),
+            this.ui.Box(w, s, D, D, D / 2, Y ? "#fff1c8" : "#ffffff80"),
+            Y ? this.ui.Art(Y.art, w, s - 2, D * 0.72, 0, this.time) : this.ui.Text(M.toUpperCase(), w, s, 15, this.ink, 0));
         }
-        (this.Button(A, 618, 300, 70, "#19bccc", "#13738d"), this.ui.Text("BACK", A, 616, 40, this.milk, 4));
+        (this.ui.Text("Tap a slot to take it off", C, 624, 21, this.milk, 3),
+          this.Button(C, 690 - 6, 210, 52, "#19bccc", "#13738d"),
+          this.ui.Text("BACK", C, 682, 32, this.milk, 4));
+        // right: panel, tabs, cards
+        (this.ui.Box((A + B) / 2, 368, g + 14, 690, 40, this.ink),
+          this.ui.Box((A + B) / 2, 364, g, 676, 36, "#eda445"),
+          this.ui.Box((A + B) / 2, 358, g - 4, 664, 34, "#fff1c8"));
+        let I = (g - 40) / CL_TABS.length;
+        for (let w = 0; w < CL_TABS.length; w++) {
+          let s = A + 20 + I / 2 + w * I,
+            D = w == this.tab;
+          (this.ui.Box(s, 66, I - 8, 56, 20, D ? "#df8310" : "#13738d"),
+            this.ui.Box(s, 62, I - 8, 52, 20, D ? "#ffca28" : "#19bccc"),
+            this.ui.Text(CL_TABS[w], s, 61, 25 * Math.min(1, I / 150), this.milk, 3));
+        }
+        for (let { item: w, x: s, y: D, w: M, h: G } of this.ShopCards()) {
+          let Y = this.upg[w.key],
+            k = this.Cost(w),
+            i = this.level < w.lv,
+            h = !i && k > 0 && this.bank >= k,
+            t = w.kind == "gear" && this.equip[w.slot] == w.key && Y > 0,
+            P = Math.min(1, M / 340),
+            J = this.bought == w.key && this.boughtTime > 0 ? 1 + 0.25 * Math.sin(this.boughtTime * 18) * this.boughtTime : 1;
+          (this.ui.Box(s, D + 4, M, G, 26, t ? "#439527" : "#d98b3a"),
+            this.ui.Box(s, D, M, G, 26, t ? "#d7f5b8" : "#ffe3a6"),
+            this.ui.Box(s, D - 66, 124 * P, 124 * P, 62 * P, i ? "#d8c4a0" : "#fff6dc"),
+            this.ui.Art(i ? "lock" : w.art, s, D - 66, (i ? 70 : 96) * P * J, w.art == "rocket" ? -0.5 : 0, this.time),
+            this.ui.Text(w.name, s, D + 18, 29 * P, this.ink, 0),
+            this.ui.Text(i ? "Unlocks at level " + w.lv : w.info, s, D + 47, 19 * P, "#7a4a1e", 0));
+          if (w.kind == "use") this.ui.Text("You have " + Y, s, D + 74, 20 * P, "#439527", 0);
+          else if ((w.max || 1) > 1) for (let q = 0; q < w.max; q++) this.ui.Box(s + (q - (w.max - 1) / 2) * 28 * P, D + 74, 20 * P, 11, 6, q < Y ? "#7dd938" : "#c9a97a");
+          t && (this.ui.Box(s + M / 2 - 58 * P, D - G / 2 + 24, 96 * P, 30, 15, "#439527"), this.ui.Text("WEARING", s + M / 2 - 58 * P, D - G / 2 + 23, 19 * P, this.milk, 0));
+          let o = D + 108;
+          i
+            ? (this.Button(s, o, M - 40, 46, "#9fb0c0", "#6b7c8c"), this.ui.Text("LEVEL " + w.lv, s, o - 2, 26, this.milk, 3))
+            : k
+              ? (this.Button(s, o, M - 40, 46, h ? "#7dd938" : "#9fb0c0", h ? "#439527" : "#6b7c8c"),
+                this.ui.Icon(0, s - 40, o - 2, 36),
+                this.ui.Text("" + k, s + 12, o - 3, 28, this.milk, 3),
+                w.kind == "gear" && Y > 0 && !t && this.ui.Text("tap picture to wear", s, D - 66 + 70 * P, 16, "#13738d", 0))
+              : w.kind == "gear"
+                ? (this.Button(s, o, M - 40, 46, t ? "#ffca28" : "#19bccc", t ? "#df8310" : "#13738d"), this.ui.Text(t ? "TAKE OFF" : "WEAR", s, o - 3, 26, this.milk, 3))
+                : this.ui.Text("MAXED OUT!", s, o - 3, 28, "#439527", 0);
+        }
+      }
+      ShopTap(B, g) {
+        let [C, E, I] = this.ShopRect();
+        if (Math.abs(B - this.width * 0.185) < 105 && Math.abs(g - 680) < 30) return ((this.shop = !1), void this.save?.());
+        for (let w = 0; w < 4; w++) {
+          let [s, D, M] = this.SlotXY(w);
+          if (Math.hypot(B - s, g - D) < M / 2 && this.equip[CL_SLOTS[w]]) return ((this.equip[CL_SLOTS[w]] = ""), this.Apply(), this.Cue(2), void this.save?.());
+        }
+        let w = (I - 40) / CL_TABS.length;
+        if (Math.abs(g - 62) < 30 && B > C + 20 && B < E - 20) return ((this.tab = Math.min(CL_TABS.length - 1, Math.floor((B - C - 20) / w))), void this.Cue(0));
+        for (let { item: s, x: D, y: M, w: G } of this.ShopCards()) {
+          if (Math.abs(B - D) < G / 2 - 20 && Math.abs(g - (M + 108)) < 28) {
+            this.Cost(s) ? this.Buy(s) : this.Wear(s);
+            return;
+          }
+          if (Math.abs(B - D) < 70 && Math.abs(g - (M - 66)) < 66 && this.level >= s.lv) {
+            this.Wear(s);
+            return;
+          }
+        }
+      }
+      // Gear drawn on the chicken, in screen space, following its position, size and tilt
+      PaintGear(B) {
+        if (this.mode > 3 && !this.shop) return;
+        let [g, C, E] = this.Screen(this.x, this.rigY),
+          I = E * this.scale,
+          w = -this.rigRoll,
+          s = (D, M, G, Y, k = 0, i = 1) => {
+            let h = Math.cos(w),
+              t = Math.sin(w),
+              P = D * I,
+              J = -M * I;
+            this.ui.Art(G, g + P * h - J * t, C + P * t + J * h, Y * I, w + k, this.time, i);
+          },
+          D = this.equip;
+        (D.style == "cape" && this.upg.cape && s(-0.78, -0.12, "cape", 0.95, 1.1 + 0.08 * Math.sin(this.time * 9)),
+          D.back == "balloon" && this.upg.balloon && s(-0.55, 1.55, "balloon", 1, 0.15 * Math.sin(this.time * 2.3)),
+          D.back == "rocket" && this.upg.rocket && s(-0.85, 0.02, "rocket", 0.8, 0),
+          D.back == "jetpack" && this.upg.jetpack && s(-0.82, 0.05, "churn", 0.75, 0),
+          D.feet == "skates" && this.upg.skates && (s(-0.2, -0.92, "skates", 0.42), s(0.22, -0.95, "skates", 0.42)),
+          D.feet == "boots" && this.upg.boots && (s(-0.2, -0.92, "boots", 0.42), s(0.22, -0.95, "boots", 0.42)),
+          D.style == "chain" && this.upg.chain && s(0.1, -0.22, "chain", 0.55),
+          D.style == "bowtie" && this.upg.bowtie && s(0.2, -0.02, "bowtie", 0.42),
+          D.style == "stache" && this.upg.stache && s(0.36, 0.24, "stache", 0.36),
+          D.head == "helmet" && this.upg.helmet && s(0.04, 1.02, "bucket", 0.78, 3.1416),
+          D.head == "goggles" && this.upg.goggles && s(0.3, 0.5, "goggles", 0.78),
+          D.head == "propeller" && this.upg.propeller && s(0.04, 1.02, "propeller", 0.78));
+      }
+      PaintLevel(B, g) {
+        let C = Math.min(1, this.xp / CL_Need(this.level));
+        (this.ui.Box(B + 58, g + 2, 130, 48, 24, "#ffffff91"),
+          this.ui.Box(B + 58, g, 128, 45, 23, "#163451ed"),
+          this.ui.Box(B + 76, g + 11, 80, 9, 5, "#ffffff30"),
+          C > 0 && this.ui.Box(B + 36 + 40 * C, g + 11, 80 * C, 9, 5, this.gold),
+          this.ui.Box(B + 10, g, 50, 50, 25, "#df8310"),
+          this.ui.Box(B + 10, g - 2, 46, 46, 23, "#ffca28"),
+          this.ui.Text("" + this.level, B + 10, g - 2, 28, this.milk, 3),
+          this.ui.Text("LEVEL", B + 76, g - 9, 19, this.milk, 0));
       }
       MissionLine() {
-        let A = CL_MISSIONS[this.mission];
+        let A = CL_MISSIONS[this.Active()[0]];
         return A ? "Mission: " + A.text + "  (+" + A.reward + ")" : "All missions done! Go for 5000 m";
+      }
+      PaintMissions(B, g) {
+        let C = this.Active();
+        if (!C.length) return;
+        (this.ui.Box(B, g + 20 + 21 * C.length, 380, 52 + 42 * C.length, 22, "#163451c8"), this.ui.Text("MISSIONS", B, g + 22, 24, this.gold, 0));
+        C.forEach((E, I) => {
+          let w = CL_MISSIONS[E];
+          (this.ui.Box(B - 165, g + 62 + 42 * I, 18, 18, 5, "#ffffff40"),
+            this.ui.Text(w.text, B + 6, g + 61 + 42 * I, Math.min(22, 600 / w.text.length), this.milk, 0),
+            this.ui.Icon(0, B + 160, g + 61 + 42 * I, 26));
+        });
       }
       Button(B, g, C, E, I, w) {
         let s = Math.min(29, E * 0.47);
@@ -994,15 +1206,15 @@
             this.ui.Text("Play in landscape", B, 385, this.width * 0.058, this.milk, 0));
           return;
         }
-        if (this.shop) {
+        if ((this.PaintGear(), this.shop)) {
           this.PaintShop();
           return;
         }
         this.toastTime > 0 &&
           !this.paused &&
           this.mode != 4 &&
-          (this.ui.Box(B, 148, Math.min(this.width - 40, 15.5 * this.toast.length + 70), 54, 27, "#163451e0"),
-          this.ui.Text(this.toast, B, 147, 28, this.gold, 0));
+          (this.ui.Box(B, 178, Math.min(this.width - 40, 15.5 * this.toast.length + 70), 54, 27, "#163451e0"),
+          this.ui.Text(this.toast, B, 177, 28, this.gold, 0));
         if (this.paused || this.mode == 4) {
           (this.ui.Box(B, 360, this.width, 720, 0, "#10284697"),
             this.ui.Box(B, 365, 572, 568, 56, this.ink),
@@ -1026,14 +1238,9 @@
                 this.ui.Text("" + this.coins, B - 96, 360, 37, this.ink, 0),
                 this.ui.Icon(1, B + 54, 360, 54),
                 this.ui.Text("" + this.eggs, B + 105, 360, 37, this.ink, 0),
-                this.ui.Text(
-                  "" + this.hits + " bounces    /    " + this.maxStreak + "x best combo",
-                  B,
-                  415,
-                  28,
-                  this.ink,
-                  0,
-                ),
+                this.leveled
+                  ? this.ui.Text("LEVEL UP!  You are now level " + this.level, B, 415, 30, "#df8310", 0)
+                  : this.ui.Text("" + this.hits + " bounces    /    " + this.maxStreak + "x best combo", B, 415, 28, this.ink, 0),
                 this.ui.Text("+" + this.earnings + " coins earned", B, 472, 39, this.gold, 4),
                 this.Button(B + 82, 553, 300, 81, "#7dd938", "#439527"),
                 this.ui.Icon(8, B - 22, 552, 60),
@@ -1050,6 +1257,7 @@
           this.Counter(1, this.safe + (this.bank >= 1e4 && !C ? 227 : 172), C ? this.eggs : this.nest),
           this.Button(g, this.margin + 39, 69, 69, "#1bb8d1", "#066b95"),
           this.ui.Icon(4, g, this.margin + 37, 55),
+          this.PaintLevel(this.safe + (this.bank >= 1e4 && !C ? 227 : 172) + ((C ? this.eggs : this.nest) >= 1e4 ? 192 : 139) + 30, this.margin + 37),
           this.mode == 0)
         ) {
           let E = Math.min(1, this.width / 1220),
@@ -1060,7 +1268,7 @@
             this.Banner("CLUCK", I, 67 + w, 86 * E, this.milk),
             this.Banner("& LAUNCH", I, 138 + w, 75 * E, this.gold),
             this.ui.Text("BIRD BRAIN EDITION", I, 196 + w, 30 * E, this.milk, 4),
-            this.ui.Text(this.MissionLine(), B, 590, 30, this.gold, 4),
+            this.PaintMissions(this.width - this.safe - 200, 150),
             this.Button(g - 140, this.margin + 39, 160, 69, "#ffca28", "#df8310"),
             this.ui.Text("SHOP", g - 140, this.margin + 37, 34, this.milk, 4),
             this.ui.Icon(3, B - 223 + Math.sin(this.time * 5) * 11, 653, 84),
@@ -1084,6 +1292,7 @@
         else {
           (this.ui.Text("" + this.Distance() + " m", B, this.margin + 29, 54, this.milk, 5),
             this.ui.Text("Best  " + this.best + " m", B, this.margin + 80, 26, this.gold, 3),
+            this.ui.Text(Math.round(Math.hypot(this.vx, this.mode == 2 ? this.vy : 0) * 10) + " km/h    " + Math.max(0, Math.round((this.y - 0.63) * 4)) + " m up", B, this.margin + 110, 22, this.milk, 3),
             this.ui.Box(this.safe + 161, 650, 279, 43, 21, this.ink),
             this.energy > 0 &&
               this.ui.Box(this.safe + 33 + 1.285 * this.energy, 650, 2.57 * this.energy, 29, 14, "#43efc6"));
@@ -1157,20 +1366,20 @@
               let E = this.safe + 70,
                 I = this.CanFart() || this.fartTime > 0;
               (this.Button(E, 530, 116, 100, I ? "#9bd245" : "#829caf", I ? "#5b8a22" : "#425371"),
-                this.ui.Glyph("\u{1F4A8}", E, 516, 46),
+                this.ui.Art("burrito", E, 514, 62),
                 this.ui.Text("FART x" + this.farts, E, 560, 23, this.milk, 3));
             }
-            if (this.upg.rocket > 0) {
+            if (this.fuelMax > 0) {
               let E = this.safe + (this.upg.fart > 0 ? 200 : 70),
                 I = this.fuel > 0 && !this.dizzy;
               (this.Button(E, 530, 116, 100, I ? (this.thrust ? "#ff8a3d" : "#ef5f4a") : "#829caf", I ? "#a63336" : "#425371"),
-                this.ui.Glyph("\u{1F680}", E, 514, 44),
+                this.ui.Art(this.fx.jetpack ? "churn" : "rocket", E, 514, this.fx.jetpack ? 54 : 70, this.fx.jetpack ? 0 : -0.6),
                 this.ui.Box(E, 561, 84, 12, 6, this.ink),
                 this.fuel > 0 && this.ui.Box(E - 42 + (42 * this.fuel) / this.fuelMax, 561, (84 * this.fuel) / this.fuelMax, 12, 6, this.gold));
             }
           }
           if (this.helmets > 0 && this.mode >= 2)
-            for (let E = 0; E < this.helmets; E++) this.ui.Glyph("\u{1FAA3}", this.safe + 28 + E * 44, this.margin + 108, 36);
+            for (let E = 0; E < this.helmets; E++) this.ui.Art("bucket", this.safe + 30 + E * 46, this.margin + 112, 38);
           if (this.quipTime > 0) {
             let E = this.reduced ? 1 : 1 + 0.25 * Math.max(0, this.quipTime - 1.45) * 4;
             this.ui.Text(this.quip, B, 250, 56 * E, this.quipGood ? this.gold : "#ff6b4a", 6);
@@ -1189,12 +1398,7 @@
             return;
           }
           if (this.shop) {
-            if (Math.abs(B - C) < 160 && Math.abs(g - 618) < 45) {
-              this.shop = !1;
-              return;
-            }
-            for (let E of this.ShopLayout())
-              Math.abs(B - E.x) < E.w / 2 - 10 && Math.abs(g - (E.y + 58)) < 32 && this.Buy(E.item);
+            this.ShopTap(B, g);
             return;
           }
           if (this.mode == 4) {
@@ -1212,7 +1416,7 @@
               this.Fart();
               return;
             }
-            if (this.upg.rocket > 0 && Math.abs(B - E) < 60) {
+            if (this.fuelMax > 0 && Math.abs(B - E) < 60) {
               (this.Thrust(!0), (this.rocketHeld = !0));
               return;
             }
