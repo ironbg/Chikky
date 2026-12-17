@@ -319,8 +319,43 @@ void main(){
     Icon(Q, A, B, g) {
       eB.drawImage(ts, Q * 128, 0, 128, 128, A - g / 2, B - g / 2, g, g);
     },
+    Glyph(Q, A, B, g) {
+      ((eB.font = g + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'),
+        (eB.textAlign = "center"),
+        (eB.textBaseline = "middle"),
+        (eB.fillStyle = "#163451"),
+        eB.fillText(Q, A, B));
+    },
   };
+  // Procedural sound effects for the Bird Brain additions (no extra audio files).
+  function Synth(Q, A) {
+    let B = nB.sampleRate,
+      g = nB.createBuffer(1, Math.floor(Q * B), B),
+      C = g.getChannelData(0);
+    for (let E = 0, I = 0; E < C.length; E++) I = A(E / B, Q, I, C, E);
+    return g;
+  }
+  function Fartish(Q, A, B, g, C) {
+    let E = 62 + 26 * Math.sin(Q * 31) + 14 * Math.sin(Q * 83) - 20 * (Q / A),
+      I = B + E / nB.sampleRate,
+      w = Math.min(1, Q * 40) * Math.pow(1 - Q / A, 0.6),
+      s = (I % 1) * 2 - 1,
+      D = Math.tanh(3 * (s * 0.7 + (Math.random() * 2 - 1) * 0.35 * (0.5 + 0.5 * Math.sin(Q * 47))));
+    return ((g[C] = 0.55 * w * D), I);
+  }
+  function Bonkish(Q, A, B, g, C) {
+    let E = B + (90 + 420 * Math.exp(-Q * 22)) / nB.sampleRate,
+      I = Math.exp(-Q * 11);
+    return ((g[C] = I * (0.8 * Math.sin(E * 6.2832) + (Q < 0.012 ? (Math.random() * 2 - 1) * 0.6 : 0))), E);
+  }
+  function Whooshish(Q, A, B, g, C) {
+    let E = Math.random() * 2 - 1,
+      I = B * 0.92 + E * 0.08,
+      w = Math.min(1, Q * 6) * Math.pow(1 - Q / A, 1.5);
+    return ((g[C] = 0.9 * w * (I * 2.4 + 0.15 * E)), I);
+  }
   var ZG = "cal.farm.preview.1";
+  iA.save = () => is();
   function is() {
     try {
       localStorage.setItem(
@@ -333,6 +368,8 @@ void main(){
           flights: iA.flights,
           reduced: iA.reduced,
           muted: iA.muted,
+          upg: iA.upg,
+          mission: iA.mission,
         }),
       );
     } catch {
@@ -345,6 +382,9 @@ void main(){
       for (let A of ["best", "bank", "nest", "flights"])
         Number.isInteger(Q[A]) && Q[A] >= 0 && Q[A] <= 99999999 && (iA[A] = Q[A]);
       for (let A of ["muted", "reduced"]) typeof Q[A] == "boolean" && (iA[A] = Q[A]);
+      for (let A of CL_SHOP)
+        Number.isInteger(Q.upg?.[A.key]) && (iA.upg[A.key] = Math.max(0, Math.min(A.max, Q.upg[A.key])));
+      Number.isInteger(Q.mission) && (iA.mission = Math.max(0, Math.min(CL_MISSIONS.length, Q.mission)));
     }
   } catch {
     iA.offline = !0;
@@ -373,6 +413,9 @@ void main(){
         return;
       }
       ((ME = Ms()), (IQ.gain.value = ME ? 0.76 : 0));
+      try {
+        ((qI[14] = Synth(0.75, Fartish)), (qI[15] = Synth(0.32, Bonkish)), (qI[16] = Synth(0.7, Whooshish)));
+      } catch {}
       for (let [Q, A] of Object.entries(XI))
         (Q === "OrchardReel" || /^\d\d_/.test(Q)) &&
           nB
@@ -401,7 +444,7 @@ void main(){
     (Q || dI.clear(), Q !== ME && IQ && ((ME = Q), IQ.gain.setTargetAtTime(Q ? 0.76 : 0, nB.currentTime, 0.018)));
     for (let A = 0; A < iA.count; A++) {
       let B = iA.sounds[A];
-      if (Q && IE && (B === 1 || B === 5 || B >= 10)) {
+      if (Q && IE && (B === 1 || B === 5 || (B >= 10 && B < 14))) {
         let g = nB.currentTime;
         (IE.cancelScheduledValues(g), IE.setTargetAtTime(0.14, g, 0.045), IE.setTargetAtTime(0.32, g + 0.46, 0.17));
       }
@@ -458,10 +501,15 @@ void main(){
     if (
       !(Q.repeat || qB < 1) &&
       (xG(),
-      (Q.code === "Escape" || Q.code === "KeyP") &&
+      !iA.shop &&
+        (Q.code === "Escape" || Q.code === "KeyP") &&
         (iA.paused ? (iA.paused = !1) : iA.Suspend(), (DQ = !1), (iA.held = !1)),
       !iA.paused)
     ) {
+      if (iA.shop) {
+        Q.code === "Escape" && (iA.shop = !1);
+        return;
+      }
       if (Q.code === "Space" && lg === null) {
         if ((Q.preventDefault(), iA.mode === 4)) {
           zG();
@@ -471,6 +519,8 @@ void main(){
       }
       ((Q.code === "ArrowDown" || Q.code === "KeyS") && iA.Dive(),
         Q.code === "KeyB" && iA.Dash(),
+        Q.code === "KeyQ" && iA.Fart(),
+        (Q.code === "KeyR" || Q.code === "ShiftLeft" || Q.code === "ShiftRight") && iA.Thrust(!0),
         Q.code === "KeyM" && ((iA.muted = !iA.muted), is()),
         Q.code === "KeyF" &&
           (document.fullscreenElement
@@ -480,6 +530,7 @@ void main(){
   });
   addEventListener("keyup", (Q) => {
     Q.code === "Space" && (DQ && iA.Release(), (iA.glide = !1), (DQ = !1));
+    (Q.code === "KeyR" || Q.code === "ShiftLeft" || Q.code === "ShiftRight") && iA.Thrust(!1);
   });
   addEventListener("blur", () => {
     ((Ps = !1), GE());

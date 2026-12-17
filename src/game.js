@@ -1,3 +1,28 @@
+  // ---- Bird Brain edition data ----------------------------------------
+  var CL_MISSIONS = [
+      { text: "Fly 100 m", reward: 20, test: (Q) => Q.Distance() >= 100 },
+      { text: "Bonk into a tree", reward: 25, test: (Q) => Q.stats.trees >= 1 },
+      { text: "Bounce on 2 springs in one flight", reward: 30, test: (Q) => Q.stats.springs >= 2 },
+      { text: "Grab 15 coins in one flight", reward: 35, test: (Q) => Q.coins >= 15 },
+      { text: "Fly 300 m", reward: 50, test: (Q) => Q.Distance() >= 300 },
+      { text: "Use a fart boost", reward: 40, test: (Q) => Q.stats.farts >= 1 },
+      { text: "Get a 4x bounce combo", reward: 60, test: (Q) => Q.maxStreak >= 4 },
+      { text: "Land a perfect dive", reward: 60, test: (Q) => Q.stats.perfects >= 1 },
+      { text: "Fly 600 m", reward: 100, test: (Q) => Q.Distance() >= 600 },
+      { text: "Crash into 3 things in one flight", reward: 80, test: (Q) => Q.stats.crashes >= 3 },
+      { text: "Ride the rocket for 2 seconds", reward: 120, test: (Q) => Q.stats.rocket >= 2 },
+      { text: "Fly 1000 m", reward: 200, test: (Q) => Q.Distance() >= 1000 },
+      { text: "Moo-boost off 3 cows in one flight", reward: 150, test: (Q) => Q.stats.cows >= 3 },
+      { text: "Fly 2000 m", reward: 400, test: (Q) => Q.Distance() >= 2000 },
+    ],
+    CL_SHOP = [
+      { key: "band", name: "Super Slingshot", info: "Launch much harder", glyph: "\u{1F3AF}", max: 5, cost: [30, 70, 150, 300, 550] },
+      { key: "wings", name: "Big Wings", info: "Stronger flaps, longer glides", glyph: "\u{1FAB6}", max: 5, cost: [35, 80, 170, 320, 600] },
+      { key: "skates", name: "Roller Skates", info: "Keep rolling after landing", glyph: "\u{1F6FC}", max: 3, cost: [40, 110, 250] },
+      { key: "fart", name: "Bean Burrito", info: "Fart boosts per flight", glyph: "\u{1F4A8}", max: 3, cost: [60, 160, 380] },
+      { key: "helmet", name: "Bucket Helmet", info: "Survive a crash per level", glyph: "\u{1FAA3}", max: 3, cost: [70, 180, 400] },
+      { key: "rocket", name: "Bottle Rocket", info: "Hold for rocket thrust", glyph: "\u{1F680}", max: 3, cost: [120, 300, 650] },
+    ];
   var Is = class {
       constructor() {
         IA(this, "baseSpeed", 6);
@@ -62,6 +87,129 @@
         IA(this, "taken", new Int32Array(320));
         IA(this, "sounds", new Int32Array(12));
         IA(this, "count", 0);
+        // --- Bird Brain edition: upgrades, boosts, obstacles, missions ---
+        IA(this, "upg", { band: 0, wings: 0, skates: 0, fart: 0, helmet: 0, rocket: 0 });
+        IA(this, "mission", 0);
+        IA(this, "far", 0);
+        IA(this, "farts", 0);
+        IA(this, "fartTime", 0);
+        IA(this, "fuel", 0);
+        IA(this, "fuelMax", 0);
+        IA(this, "thrust", !1);
+        IA(this, "burn", 0);
+        IA(this, "helmets", 0);
+        IA(this, "dizzy", !1);
+        IA(this, "spin", 0);
+        IA(this, "crashed", !1);
+        IA(this, "obsHit", -1);
+        IA(this, "obsAge", -1);
+        IA(this, "saved", new Int32Array(64));
+        IA(this, "quip", "");
+        IA(this, "quipTime", 0);
+        IA(this, "quipGood", !1);
+        IA(this, "toast", "");
+        IA(this, "toastTime", 0);
+        IA(this, "stats", {});
+      }
+      Apply() {
+        let A = this.upg;
+        ((this.springSpeed = 12.5 * (1 + 0.1 * A.band)),
+          (this.wingLift = 6.7 + 0.45 * A.wings),
+          (this.glideDrain = 18 - 2.2 * A.wings),
+          (this.farts = A.fart),
+          (this.fuelMax = A.rocket > 0 ? 0.9 + 0.55 * A.rocket : 0),
+          (this.fuel = this.fuelMax),
+          (this.helmets = A.helmet));
+      }
+      Stat(A, B = 1) {
+        this.stats[A] = (this.stats[A] || 0) + B;
+      }
+      Quip(A, B = !1) {
+        ((this.quip = A[Math.floor(Math.random() * A.length)]), (this.quipTime = 1.7), (this.quipGood = B));
+      }
+      // Obstacles sit between the bounce pads: 1 = apple tree, 2 = little grain silo
+      ObsX(A) {
+        return this.PadX(A) + 7.7 + 1.4 * Math.sin(2.3 * A);
+      }
+      ObsKind(A) {
+        if (A < 2) return 0;
+        let B = (A * 7919 + 13) % 13;
+        return B < 4 ? 1 : B < 7 ? 2 : 0;
+      }
+      Crash(A, B) {
+        if (((this.obsHit = A), (this.obsAge = 0), (this.lastX = this.x), (this.lastY = this.y), (this.impact = 0.38), this.Stat("crashes"), B == 1 && this.Stat("trees"), this.Cue(15), this.helmets > 0)) {
+          (this.helmets--, (this.saved[A % 64] = A), (this.vx *= 0.7), (this.vy = Math.max(this.vy, 3)), this.Quip(["HELMET SAVE!", "CLANG! STILL FLYING!", "THANK YOU, BUCKET!"], !0));
+          return;
+        }
+        ((this.saved[A % 64] = A),
+          (this.crashed = !0),
+          (this.dizzy = !0),
+          (this.dive = !1),
+          (this.glide = !1),
+          (this.thrust = !1),
+          (this.streak = 0),
+          (this.chain = 0),
+          this.Quip(
+            B == 1
+              ? ["BONK!", "WHO PUT A TREE THERE?", "OUCH, MY COMB!", "TREE: 1  CHICKEN: 0"]
+              : ["THUNK!", "SMOOTH. REAL SMOOTH.", "SILO SMOOCH!", "WHAT A BIRD BRAIN!"],
+          ),
+          this.mode == 3 ? ((this.vx = -0.6), (this.rest = Math.min(this.rest, 0.5))) : ((this.vx = -1.6), (this.vy = Math.min(this.vy, 1.5))));
+      }
+      Obstacles() {
+        let A = Math.round((this.x - this.PadX(0) - 7.7) / 16);
+        for (let B = A - 1; B <= A + 1; B++) {
+          let g = this.ObsKind(B);
+          if (!g || this.saved[B % 64] == B) continue;
+          let C = this.x - this.ObsX(B);
+          if (g == 1 && Math.abs(C) < 1.05 && this.y > 1.85 && this.y < 2.95 && this.mode == 2) {
+            // brushing through the leafy top: slows you and pops you up, no crash
+            ((this.saved[B % 64] = B),
+              (this.obsHit = B),
+              (this.obsAge = 0),
+              (this.vx = Math.max(6, this.vx * 0.72)),
+              (this.vy = Math.max(this.vy, 5.5)),
+              (this.flash = 0.29),
+              (this.lootX = this.x),
+              (this.lootY = this.y),
+              this.Stat("leaves"),
+              this.Cue(9),
+              this.Quip(["LEAVES IN MY BEAK!", "RUSTLE RUSTLE!", "APPLE TO THE FACE!"], !0));
+            return;
+          }
+          if (g == 1 ? Math.abs(C) < 0.6 && this.y < 1.85 : Math.abs(C) < 0.55 && this.y < 2.25) {
+            this.Crash(B, g);
+            return;
+          }
+        }
+      }
+      Missions() {
+        let A = CL_MISSIONS[this.mission];
+        !A ||
+          !A.test(this) ||
+          ((this.bank = Math.min(99999999, this.bank + A.reward)),
+          this.mission++,
+          (this.toast = "MISSION DONE: " + A.text.toUpperCase() + "  +" + A.reward),
+          (this.toastTime = 3),
+          this.Cue(11));
+      }
+      CanFart() {
+        return this.mode == 2 && this.farts > 0 && !this.dizzy && this.fartTime < 0.3;
+      }
+      Fart() {
+        this.paused ||
+          !this.CanFart() ||
+          (this.farts--,
+          (this.fartTime = 0.75),
+          (this.dive = !1),
+          (this.vx = this.Clamp(this.vx + 6.5, 12, 25)),
+          (this.vy = this.Clamp(Math.max(this.vy, 0) + 7, 6, 13)),
+          this.Stat("farts"),
+          this.Cue(14));
+      }
+      Thrust(A) {
+        A && !this.thrust && this.mode == 2 && this.fuel > 0 && !this.dizzy && this.Cue(16);
+        this.thrust = A;
       }
       Clamp(A, B, g) {
         return Math.min(g, Math.max(B, A));
@@ -70,7 +218,7 @@
         this.count < 12 && (this.sounds[this.count++] = A);
       }
       Distance() {
-        return Math.floor(Math.max(0, this.x) * 4);
+        return Math.floor(Math.max(0, this.x, this.far) * 4);
       }
       Ready() {
         ((this.x = 0),
@@ -110,6 +258,19 @@
           (this.precision = !1),
           (this.mode = 0));
         for (let A = 0; A < 320; A++) this.taken[A] = -1;
+        for (let A = 0; A < 64; A++) this.saved[A] = -1;
+        ((this.far = 0),
+          (this.fartTime = 0),
+          (this.thrust = !1),
+          (this.burn = 0),
+          (this.dizzy = !1),
+          (this.spin = 0),
+          (this.crashed = !1),
+          (this.obsHit = -1),
+          (this.obsAge = -1),
+          (this.quipTime = 0),
+          (this.stats = {}),
+          this.Apply());
       }
       Suspend() {
         (this.mode == 1 && this.Ready(), this.mode < 4 && (this.paused = !0), (this.glide = !1));
@@ -142,6 +303,7 @@
         this.paused ||
           this.mode != 2 ||
           this.cooldown > 0 ||
+          this.dizzy ||
           this.energy < 28 ||
           ((this.dive = !1),
           (this.cooldown = 0.24),
@@ -156,6 +318,7 @@
       }
       Dash() {
         this.paused ||
+          this.dizzy ||
           !this.HasDash() ||
           ((this.dashSpent = !0),
           (this.dashTime = 0.57),
@@ -169,6 +332,7 @@
         this.paused ||
           this.mode != 2 ||
           this.dive ||
+          this.dizzy ||
           this.y < 0.98 ||
           ((this.dive = !0), (this.vy = Math.min(-10.8, this.vy - 5)), (this.glide = !1), this.Cue(3));
       }
@@ -215,6 +379,10 @@
           (this.precision = A > 0 && this.dive && Math.abs(this.PadX(B) - this.x) < 0.84),
           (this.bellHit = A == 2 && this.precision && B > this.bellIndex),
           this.bellHit && ((this.bellIndex = B), (this.coins += this.bellValue), this.Cue(13)),
+          A == 1 && this.Stat("springs"),
+          A == 2 && this.Stat("cows"),
+          this.precision && this.Stat("perfects"),
+          A > 0 && (this.dizzy = !1),
           A > 0
             ? (this.streak++,
               (this.chain = 2.9),
@@ -225,10 +393,11 @@
               this.Cue(6 + A))
             : ((this.streak = 0),
               (this.chain = 0),
-              (this.vx *= 0.714),
+              (this.vx *= this.dizzy ? 0.2 : 0.714 + 0.06 * this.upg.skates),
               (this.vy = Math.min(9, -this.vy * 0.542)),
               this.Cue(6),
-              (this.vy < 2.39 || this.vx < 2.94) && ((this.mode = 3), (this.rest = 0.67), (this.vy = 0))),
+              (this.dizzy || this.vy < 2.39 || this.vx < 2.94) &&
+                ((this.mode = 3), (this.rest = 0.67 + (this.dizzy ? 0.5 : 0.75 * this.upg.skates)), (this.vy = 0))),
           (this.dive = !1));
       }
       Finish() {
@@ -261,6 +430,11 @@
           (this.cooldown = Math.max(0, this.cooldown - this.dt)),
           (this.flap = Math.max(0, this.flap - this.dt)),
           (this.chain = Math.max(0, this.chain - this.dt)),
+          (this.fartTime = Math.max(0, this.fartTime - this.dt)),
+          (this.quipTime = Math.max(0, this.quipTime - this.dt)),
+          (this.toastTime = Math.max(0, this.toastTime - this.dt)),
+          this.obsAge >= 0 && (this.obsAge += this.dt),
+          this.dizzy && (this.spin += this.dt * 14),
           this.chain == 0 && (this.streak = 0),
           this.mode < 2)
         )
@@ -268,8 +442,11 @@
         if (((this.elapsed += this.dt), (this.scale = 0.58 + 0.42 * Math.exp(-this.elapsed * 4.5)), this.mode == 3)) {
           ((this.rest -= this.dt),
             (this.x += this.vx * this.dt),
-            (this.vx *= 0.958),
+            (this.vx *= this.dizzy ? 0.9 : 0.958 + 0.009 * this.upg.skates),
             (this.roll -= this.vx * this.dt * 1.76),
+            (this.far = Math.max(this.far, this.x)),
+            this.Obstacles(),
+            this.Missions(),
             this.rest <= 0 && this.Finish());
           return;
         }
@@ -279,13 +456,24 @@
           (this.diveWeight += ((this.dive ? 1 : 0) - this.diveWeight) * 0.18),
           B && (this.energy = Math.max(0, this.energy - this.glideDrain * this.dt)));
         let g = this.dive ? 32 : B ? 6.4 : this.fallGravity;
+        this.thrust && this.fuel > 0 && !this.dizzy
+          ? ((this.fuel = Math.max(0, this.fuel - this.dt)),
+            (this.burn = Math.min(1, this.burn + this.dt * 6)),
+            (this.dive = !1),
+            (this.vx = Math.min(23, this.vx + 15 * this.dt)),
+            (this.vy = Math.min(9, this.vy + 31 * this.dt)),
+            this.Stat("rocket", this.dt))
+          : (this.burn = Math.max(0, this.burn - this.dt * 5));
         if (
           ((this.x += this.vx * this.dt),
           (this.y += this.vy * this.dt - g * this.dt * this.dt * 0.5),
           (this.vy -= g * this.dt),
           this.dashSpent && this.vx > 21 && (this.vx = Math.max(21, this.vx - 8.8 * this.dt)),
-          this.elapsed > 1.2 && (this.vx = Math.max(0, this.vx - this.dt * (B ? 0.18 : 0.61))),
+          this.elapsed > 1.2 && !this.dizzy && (this.vx = Math.max(0, this.vx - this.dt * (B ? 0.18 : 0.61))),
+          (this.far = Math.max(this.far, this.x)),
           this.Collect(),
+          this.Obstacles(),
+          this.Missions(),
           this.vy >= 0)
         )
           return;
@@ -415,9 +603,10 @@
                 0.078 * s
               : this.roll,
           J = (0.492 + 0.131 * Math.sin(B * 3.141593) + E * 0.219) * (1 - C) + C * (0.85 + 0.22 * G + 0.151 * M),
+          _spin = this.dizzy && this.mode == 2 ? this.spin : 0,
           o = this.scale,
           e = 1 + 0.57 * t - 0.147 * E - 0.28 * s + 0.132 * D + 0.185 * I - 0.085 * M;
-        this.view.Put("Chicky", this.x, this.y + t + o * (0.043 * i - 0.214 * s), 0.19, o * (2 - e), o * e, o, P, J);
+        this.view.Put("Chicky", this.x, this.y + t + o * (0.043 * i - 0.214 * s), 0.19, o * (2 - e), o * e, o, P + _spin, J);
         let a = this.Clamp((Math.abs((B % 4) - 2.44) - 0.021) * 17, 0.045, 1),
           L = 1 - 0.93 * s,
           f = Math.min(a, L) * (1 - 0.19 * E - 0.224 * G),
@@ -592,6 +781,15 @@
             } else
               this.view.Put(this.Kind(E) == 1 ? "Spring" : "Hay", I, 0.039, -0.202, 1, this.Compression(w), 1, 0, 0);
           }
+          let _k = this.ObsKind(E),
+            _x = this.ObsX(E);
+          if (_k && Math.abs(_x - this.cx) < this.span * B * 0.5 + 3) {
+            let w = E == this.obsHit && this.obsAge >= 0 ? this.obsAge : -1,
+              s = w < 0 ? 0 : Math.sin(w * 26) * Math.exp(-w * 4.5);
+            _k == 1
+              ? this.Prop("Tree", _x, 0.04, -1.75, 0.7 + 0.03 * s, 0.12 * s + 0.012 * Math.sin(this.time * 1.9 + E), 0.4 * Math.sin(E))
+              : this.view.Put("Tower", _x, 0.02, -0.8, 0.5, 0.5 * (1 - 0.08 * s), 0.5, 0.1 * s, 0.5);
+          }
           for (let w = E * 7; w < E * 7 + 7; w++) {
             if (Math.abs(this.LootX(w) - this.cx) > this.span * B * 0.5 + 0.4 || this.taken[w % 320] == w) continue;
             let s = w % 7 == 3;
@@ -614,6 +812,28 @@
                   this.time,
                   0,
                 ));
+          }
+        }
+        if (this.dizzy && !this.reduced)
+          for (let E = 0; E < 3; E++) {
+            let I = this.time * 7 + E * 2.094;
+            this.Prop("Spark", this.x + 0.42 * Math.cos(I), this.y + 0.5 + 0.13 * Math.sin(I), 0.5, 0.1, I, 0);
+          }
+        if (this.fartTime > 0 && !this.reduced) {
+          let E = 1 - this.fartTime / 0.75;
+          for (let I = 0; I < 12; I++) {
+            let w = Math.min(1, E * 1.4 + I * 0.05),
+              D = 0.3 + I * 0.28 + w * 0.9;
+            this.Prop("Dust", this.x - D, this.y - 0.2 + 0.45 * Math.sin(I * 2.4) * w, 0.1, (0.22 + 0.42 * w) * (1 - E * 0.8), I * 1.7 + w * 2, 0);
+          }
+        }
+        if (this.burn > 0 && this.mode == 2 && !this.reduced) {
+          let E = Math.atan2(this.vy, this.vx);
+          for (let I = 0; I < 6; I++) {
+            let w = (this.time * 5 + I * 0.17) % 1,
+              D = 0.35 + w * 1.4;
+            (this.view.Put("Wisp", this.x - D * Math.cos(E), this.y - 0.1 - D * Math.sin(E), -0.4, (0.5 - 0.3 * w) * this.burn, 0.9, 0.9, E, 0),
+              I % 2 == 0 && this.Prop("Spark", this.x - D * Math.cos(E), this.y - 0.1 - D * Math.sin(E) + 0.2 * Math.sin(I * 5 + this.time * 30), 0.4, 0.13 * (1 - w) * this.burn, this.time * 9 + I, 0));
           }
         }
         if ((this.Rig(), this.mode == 2 && this.dashTime > 0 && !this.reduced)) {
@@ -691,6 +911,56 @@
         IA(this, "pressX", 0);
         IA(this, "pressY", 0);
         IA(this, "held", !1);
+        IA(this, "shop", !1);
+        IA(this, "rocketHeld", !1);
+        IA(this, "save", null);
+      }
+      Cost(A) {
+        let B = this.upg[A.key];
+        return B >= A.max ? 0 : A.cost[B];
+      }
+      Buy(A) {
+        let B = this.Cost(A);
+        !B || this.bank < B || ((this.bank -= B), this.upg[A.key]++, this.Apply(), this.Cue(4), this.save && this.save());
+      }
+      ShopLayout() {
+        let A = Math.min(this.width - 40, 1040),
+          B = (A - 100) / 3;
+        return CL_SHOP.map((g, C) => ({ item: g, x: this.width / 2 + ((C % 3) - 1) * (B + 26), y: C < 3 ? 268 : 452, w: B, h: 168 }));
+      }
+      PaintShop() {
+        let A = this.width / 2,
+          B = Math.min(this.width - 40, 1040);
+        (this.ui.Box(A, 360, this.width, 720, 0, "#102846c0"),
+          this.ui.Box(A, 368, B + 16, 676, 50, this.ink),
+          this.ui.Box(A, 364, B, 660, 44, "#eda445"),
+          this.ui.Box(A, 357, B - 2, 650, 44, "#fff1c8"),
+          this.Banner("FARM SHOP", A, 92, 58, this.milk),
+          this.ui.Icon(0, A + B / 2 - 150, 92, 52),
+          this.ui.Text("" + this.bank, A + B / 2 - 80, 92, 36, this.ink, 0));
+        for (let { item: g, x: C, y: E, w: I, h: w } of this.ShopLayout()) {
+          let s = this.upg[g.key],
+            D = this.Cost(g),
+            M = D > 0 && this.bank >= D,
+            G = Math.min(1, I / 300);
+          (this.ui.Box(C, E + 3, I, w, 26, "#d98b3a"),
+            this.ui.Box(C, E, I, w, 26, "#ffe3a6"),
+            this.ui.Glyph(g.glyph, C - I / 2 + 44 * G, E - 42, 52 * G),
+            this.ui.Text(g.name, C + 26 * G, E - 50, 29 * G, this.ink, 0),
+            this.ui.Text(g.info, C, E - 8, 20 * G, "#7a4a1e", 0));
+          for (let Y = 0; Y < g.max; Y++)
+            this.ui.Box(C + (Y - (g.max - 1) / 2) * 30 * G, E + 22, 22 * G, 12, 6, Y < s ? "#7dd938" : "#c9a97a");
+          D
+            ? (this.Button(C, E + 58, I - 34, 46, M ? "#7dd938" : "#9fb0c0", M ? "#439527" : "#6b7c8c"),
+              this.ui.Icon(0, C - 34, E + 56, 38),
+              this.ui.Text("" + D, C + 18, E + 55, 28, this.milk, 3))
+            : this.ui.Text("MAXED OUT!", C, E + 56, 28, "#439527", 0);
+        }
+        (this.Button(A, 618, 300, 70, "#19bccc", "#13738d"), this.ui.Text("BACK", A, 616, 40, this.milk, 4));
+      }
+      MissionLine() {
+        let A = CL_MISSIONS[this.mission];
+        return A ? "Mission: " + A.text + "  (+" + A.reward + ")" : "All missions done! Go for 5000 m";
       }
       Button(B, g, C, E, I, w) {
         let s = Math.min(29, E * 0.47);
@@ -724,6 +994,15 @@
             this.ui.Text("Play in landscape", B, 385, this.width * 0.058, this.milk, 0));
           return;
         }
+        if (this.shop) {
+          this.PaintShop();
+          return;
+        }
+        this.toastTime > 0 &&
+          !this.paused &&
+          this.mode != 4 &&
+          (this.ui.Box(B, 148, Math.min(this.width - 40, 15.5 * this.toast.length + 70), 54, 27, "#163451e0"),
+          this.ui.Text(this.toast, B, 147, 28, this.gold, 0));
         if (this.paused || this.mode == 4) {
           (this.ui.Box(B, 360, this.width, 720, 0, "#10284697"),
             this.ui.Box(B, 365, 572, 568, 56, this.ink),
@@ -740,7 +1019,7 @@
                 this.ui.Text("Tap to flap   /   Hold to glide", B, 447, 28, this.ink, 0),
                 this.Button(B, 532, 404, 91, "#80d739", "#419125"),
                 this.ui.Text("RESUME", B, 530, 48, this.milk, 5))
-              : (this.Banner(this.record ? "NEW RECORD!" : "TOUCHDOWN", B, 148, 59, this.gold),
+              : (this.Banner(this.record ? "NEW RECORD!" : this.crashed ? "CRASH LANDING" : "TOUCHDOWN", B, 148, 59, this.gold),
                 this.ui.Text("" + this.Distance() + " m", B, 237, 80, this.milk, 7),
                 this.ui.Text("Best  " + this.best + " m", B, 301, 30, this.ink, 0),
                 this.ui.Icon(0, B - 152, 360, 54),
@@ -756,9 +1035,12 @@
                   0,
                 ),
                 this.ui.Text("+" + this.earnings + " coins earned", B, 472, 39, this.gold, 4),
-                this.Button(B, 553, 400, 81, "#7dd938", "#439527"),
-                this.ui.Icon(8, B - 126, 552, 65),
-                this.ui.Text("FLY AGAIN", B + 30, 551, 41, this.milk, 4)),
+                this.Button(B + 82, 553, 300, 81, "#7dd938", "#439527"),
+                this.ui.Icon(8, B - 22, 552, 60),
+                this.ui.Text("FLY AGAIN", B + 104, 551, 38, this.milk, 4),
+                this.Button(B - 170, 553, 150, 81, "#ffca28", "#df8310"),
+                this.ui.Text("SHOP", B - 170, 551, 38, this.milk, 4),
+                this.ui.Text(this.MissionLine(), B, 690, 28, this.milk, 4)),
             this.offline && this.ui.Text("Storage unavailable  \u2022  Session only", B, 680, 27, this.milk, 3));
           return;
         }
@@ -777,6 +1059,10 @@
             this.ui.Icon(10, I + 151 * E, 66 + w, 83 * E),
             this.Banner("CLUCK", I, 67 + w, 86 * E, this.milk),
             this.Banner("& LAUNCH", I, 138 + w, 75 * E, this.gold),
+            this.ui.Text("BIRD BRAIN EDITION", I, 196 + w, 30 * E, this.milk, 4),
+            this.ui.Text(this.MissionLine(), B, 590, 30, this.gold, 4),
+            this.Button(g - 140, this.margin + 39, 160, 69, "#ffca28", "#df8310"),
+            this.ui.Text("SHOP", g - 140, this.margin + 37, 34, this.milk, 4),
             this.ui.Icon(3, B - 223 + Math.sin(this.time * 5) * 11, 653, 84),
             this.ui.Text("Pull back to launch", B + 29, 654, 46, this.milk, 5),
             this.best > 0 &&
@@ -867,7 +1153,29 @@
                 this.ui.Text("Dive onto the cow for +" + this.bellValue + "!", B, 162, 29, this.milk, 4);
             }
             this.streak > 1 && this.ui.Text("" + this.streak + "x COMBO", g - 137, this.margin + 108, 33, this.gold, 4);
+            if (this.upg.fart > 0) {
+              let E = this.safe + 70,
+                I = this.CanFart() || this.fartTime > 0;
+              (this.Button(E, 530, 116, 100, I ? "#9bd245" : "#829caf", I ? "#5b8a22" : "#425371"),
+                this.ui.Glyph("\u{1F4A8}", E, 516, 46),
+                this.ui.Text("FART x" + this.farts, E, 560, 23, this.milk, 3));
+            }
+            if (this.upg.rocket > 0) {
+              let E = this.safe + (this.upg.fart > 0 ? 200 : 70),
+                I = this.fuel > 0 && !this.dizzy;
+              (this.Button(E, 530, 116, 100, I ? (this.thrust ? "#ff8a3d" : "#ef5f4a") : "#829caf", I ? "#a63336" : "#425371"),
+                this.ui.Glyph("\u{1F680}", E, 514, 44),
+                this.ui.Box(E, 561, 84, 12, 6, this.ink),
+                this.fuel > 0 && this.ui.Box(E - 42 + (42 * this.fuel) / this.fuelMax, 561, (84 * this.fuel) / this.fuelMax, 12, 6, this.gold));
+            }
           }
+          if (this.helmets > 0 && this.mode >= 2)
+            for (let E = 0; E < this.helmets; E++) this.ui.Glyph("\u{1FAA3}", this.safe + 28 + E * 44, this.margin + 108, 36);
+          if (this.quipTime > 0) {
+            let E = this.reduced ? 1 : 1 + 0.25 * Math.max(0, this.quipTime - 1.45) * 4;
+            this.ui.Text(this.quip, B, 250, 56 * E, this.quipGood ? this.gold : "#ff6b4a", 6);
+          }
+          if (this.fartTime > 0.12) this.ui.Text("PFFFFT!", B - 160, 330, 50, "#b6e35a", 5);
         }
       }
       Down(B, g) {
@@ -880,9 +1188,34 @@
               Math.abs(g - 532) < 56 && (this.paused = !1));
             return;
           }
-          if (this.mode == 4) {
-            Math.abs(B - C) < 221 && Math.abs(g - 553) < 56 && this.Ready();
+          if (this.shop) {
+            if (Math.abs(B - C) < 160 && Math.abs(g - 618) < 45) {
+              this.shop = !1;
+              return;
+            }
+            for (let E of this.ShopLayout())
+              Math.abs(B - E.x) < E.w / 2 - 10 && Math.abs(g - (E.y + 58)) < 32 && this.Buy(E.item);
             return;
+          }
+          if (this.mode == 4) {
+            Math.abs(g - 553) < 50 &&
+              (Math.abs(B - (C + 82)) < 155 ? this.Ready() : Math.abs(B - (C - 170)) < 80 && (this.shop = !0));
+            return;
+          }
+          if (this.mode == 0 && Math.abs(B - (this.width - this.safe - 180)) < 82 && Math.abs(g - (this.margin + 39)) < 40) {
+            this.shop = !0;
+            return;
+          }
+          if (this.mode == 2 && Math.abs(g - 530) < 54) {
+            let E = this.upg.fart > 0 ? this.safe + 200 : this.safe + 70;
+            if (this.upg.fart > 0 && Math.abs(B - (this.safe + 70)) < 60) {
+              this.Fart();
+              return;
+            }
+            if (this.upg.rocket > 0 && Math.abs(B - E) < 60) {
+              (this.Thrust(!0), (this.rocketHeld = !0));
+              return;
+            }
           }
           if (B > this.width - this.safe - 89 && g < this.margin + 90) {
             (this.Suspend(), (this.held = !1));
@@ -902,11 +1235,17 @@
         this.held && this.mode == 1 && this.Aim((this.pressX - B) / 92, (g - this.pressY) / 92);
       }
       Up() {
+        if (this.rocketHeld) {
+          ((this.rocketHeld = !1), this.Thrust(!1));
+          return;
+        }
         !this.held || (this.mode == 1 && this.Release(), (this.held = !1), (this.glide = !1));
       }
       Interrupt() {
         ((this.held = !1),
           (this.glide = !1),
+          (this.rocketHeld = !1),
+          (this.thrust = !1),
           this.mode == 1 ? this.Ready() : (this.mode == 2 || this.mode == 3) && this.Suspend());
       }
     },
