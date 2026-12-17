@@ -14,6 +14,10 @@ python3 build.py          # writes dist/index.html (single self-contained file)
 open dist/index.html      # any browser with WebGL 2; play in landscape on phones
 ```
 
+## Classic rules (current)
+
+The game now runs with only the original design's systems: 18 items (Gear, Boosts, Track) with the original unlock levels and prices, 4 slots (head, back, feet, tail), 7 lives, 15 levels and the 15 trials. Worlds, gems, daily rewards, gifts, the Weekly Cup, sets, the bag and missions are switched off in `src/items.js` (block "Classic rules"); the code for them is still there.
+
 ## What's new in the Bird Brain edition
 
 | Feature | Details |

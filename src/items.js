@@ -227,9 +227,9 @@
     CL_BOTS = ["Eggbert", "Sir Peckalot", "Drumstick Dan", "Nugget", "Henrietta", "Bok Bok", "Featherstone", "Coop Captain", "Lady Cluck"],
     // Tiered trials: each stat has 5 steps; clearing one pays coins and gems once
     CL_TRIALS = [
-      { key: "h", label: "HEIGHT", unit: " m high", steps: [15, 40, 80, 150, 250], coins: [40, 120, 300, 700, 1500], gems: [0, 1, 2, 4, 8] },
-      { key: "v", label: "SPEED", unit: " km/h", steps: [180, 230, 280, 330, 380], coins: [40, 120, 300, 700, 1500], gems: [0, 1, 2, 4, 8] },
-      { key: "d", label: "DISTANCE", unit: " m", steps: [200, 600, 1500, 3000, 6000], coins: [40, 120, 300, 700, 1500], gems: [0, 1, 2, 4, 8] },
+      { key: "h", label: "HEIGHT", unit: " m high", steps: [15, 40, 80, 150, 250], coins: [40, 120, 300, 700, 1500], gems: [0, 0, 0, 0, 0] },
+      { key: "v", label: "SPEED", unit: " km/h", steps: [180, 230, 280, 330, 380], coins: [40, 120, 300, 700, 1500], gems: [0, 0, 0, 0, 0] },
+      { key: "d", label: "DISTANCE", unit: " m", steps: [200, 600, 1500, 3000, 6000], coins: [40, 120, 300, 700, 1500], gems: [0, 0, 0, 0, 0] },
     ],
     CL_MISSIONS = [
       { text: "Fly 100 m", reward: 20, test: (Q) => Q.Distance() >= 100 },
@@ -274,6 +274,56 @@
       { text: "Reach 60 m up", reward: 4, gems: 1, test: (Q) => Q.stats.h >= 60 },
       { text: "Hit 300 km/h", reward: 5, gems: 1, test: (Q) => Q.stats.v >= 300 },
     ];
+
+
+  // ---- Classic rules: only the items and systems of the original design -------------
+  // 18 items with the original unlock levels and prices (x5 for our coin economy),
+  // one route, 7 lives, 15 levels. Everything else stays in the code but is switched off.
+  var CL_LIVES = 7,
+    CL_MAXLV = 15;
+  (function () {
+    let keep = [
+      ["crackerpants", 1, 20, 1, "1 big BLAST per flight"],
+      ["rocket", 1, 35, 1, "Hold for rocket thrust"],
+      ["helmet", 0, 50, 2, "Survive 1 crash"],
+      ["trackbanana", 2, 70, 2],
+      ["gassypants", 1, 80, 3, "3 fart boosts per flight"],
+      ["skates", 0, 120, 3, "Keep rolling after landing"],
+      ["beaniecopter", 0, 260, 4, "About 29% less gravity"],
+      ["trackgeyser", 2, 420, 5],
+      ["skateboard", 0, 660, 6],
+      ["boots", 0, 990, 7, "Bounce higher off the ground"],
+      ["cape", 0, 1480, 8],
+      ["hardhat", 0, 2010, 9],
+      ["trackwind", 2, 2350, 10],
+      ["jetpack", 1, 2590, 11, "Stronger rocket thrust"],
+      ["turbopants", 1, 2960, 12, "5 strong fart boosts per flight"],
+      ["supercape", 0, 3030, 13],
+      ["steelhelm", 0, 3160, 14],
+      ["tracksuper", 2, 3350, 15],
+    ];
+    let all = Object.fromEntries(CL_SHOP.map((A) => [A.key, A]));
+    CL_SHOP.length = 0;
+    for (let [k, tab, price, lv, info] of keep) {
+      let A = all[k];
+      ((A.tab = tab), (A.cost = [price * 5]), (A.max = 1), (A.lv = lv), delete A.gem, info && (A.info = info));
+      A.kind == "up" && A.tab != 2 && (A.kind = "gear");
+      k == "helmet" && (A.fx = { shield: 1 });
+      k == "rocket" && (A.fx = Object.assign({}, A.fx, { fuel: 1 }));
+      k == "jetpack" && (A.fx = { fuel: 1.3, jet: 1 });
+      CL_SHOP.push(A);
+    }
+    CL_TABS = ["GEAR", "BOOSTS", "TRACK"];
+    CL_SETTAB = -1;
+    CL_SLOTS = ["head", "back", "feet", "tail"];
+    CL_BAG = 0;
+    CL_SETS.length = 0;
+    CL_MISSIONS.length = 0;
+    CL_WORLDS.length = 1;
+    CL_WORLDS[0].obs = [5, 1, 3, 17];
+  })();
+  // Original XP caps per level (scaled to our XP)
+  var CL_CAPS = [15, 72, 221, 533, 1099, 2033, 3469, 5563, 8491, 11886, 15776, 20189, 25154, 30698, 36851];
   function CL_Need(Q) {
-    return 60 + 45 * Q;
+    return Math.round(((CL_CAPS[Math.min(14, Q)] - (Q > 0 ? CL_CAPS[Q - 1] : 0)) * 4) / 3) + 40;
   }

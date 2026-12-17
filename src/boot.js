@@ -433,7 +433,7 @@ void main(){
       let N = (A, B, g) => Number.isInteger(A) && A >= B && A <= g;
       (Array.isArray(Q.bag) && (iA.bag = Q.bag.filter((A) => CL_SHOP.some((B) => B.key == A && B.kind == "use")).slice(0, CL_BAG)),
         N(Q.gems, 0, 99999) && (iA.gems = Q.gems),
-        N(Q.hearts, 0, 5) && (iA.hearts = Q.hearts),
+        N(Q.hearts, 0, CL_LIVES) && (iA.hearts = Q.hearts),
         N(Q.heartAt, 0, 1e14) && (iA.heartAt = Q.heartAt),
         N(Q.gifts, 0, 999) && (iA.gifts = Q.gifts),
         N(Q.world, 0, CL_WORLDS.length - 1) && (iA.world = Q.world),
@@ -445,7 +445,7 @@ void main(){
       if (Number.isInteger(Q.mission)) for (let A = 0; A < Math.min(CL_MISSIONS.length, Q.mission); A++) iA.done[A] = 1;
       Array.isArray(Q.done) && Q.done.forEach((A, B) => B < CL_MISSIONS.length && A && (iA.done[B] = 1));
       Q.equip || (iA.upg.helmet && (iA.equip.head = "helmet"), iA.upg.rocket && (iA.equip.back = "rocket"), iA.upg.skates && (iA.equip.feet = "skates"));
-      Number.isInteger(Q.level) && Q.level >= 1 && Q.level < 100 && (iA.level = Q.level);
+      Number.isInteger(Q.level) && Q.level >= 1 && (iA.level = Math.min(CL_MAXLV, Q.level));
       Q.level === void 0 && (iA.level = Math.max(1, ...CL_SHOP.filter((A) => iA.upg[A.key] > 0).map((A) => A.lv)));
       Number.isInteger(Q.xp) && Q.xp >= 0 && (iA.xp = Q.xp);
       iA.Apply();
@@ -453,7 +453,7 @@ void main(){
   } catch {
     iA.offline = !0;
   }
-  (iA.Week(), iA.Apply(), iA.DailyReady() && location.hash !== "#qa" && (iA.panel = "daily"));
+  (iA.Week(), iA.Apply(), !1);
   var nB,
     IQ,
     ss,
