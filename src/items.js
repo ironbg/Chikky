@@ -132,6 +132,7 @@
       CLI("shieldbubble", 3, "use", "", "shield", "Shield Bubble", "Can't crash for 8 s", [50], 6, { invuln: 8 }),
       CLI("goldrush", 3, "use", "", "goldrush", "Gold Rush", "Every coin counts double", [70], 9, { dbl: 1 }),
       CLI("airhorn", 3, "use", "", "airhorn", "Air Horn", "HONK! Pushes you when you slow", [30], 5, { horn: 1 }),
+      CLI("dynamite", 3, "use", "", "dynamite", "Dynamite", "Tap BLAST for one huge kick", [40], 3, { blast: 1 }),
       CLI("nuke", 3, "use", "", "nukechili", "Nuclear Chili", "x2 launch. Very, very spicy.", [15], 20, { spicy: 1 }, { gem: 1 }),
       // ---------------- STYLE ----------------
       CLI("stache", 4, "gear", "face", "stache", "Fancy Mustache", "Very distinguished", [40], 1, {}, { on: "stache" }),
@@ -170,12 +171,12 @@
     ],
     // Worlds: obstacles are kinds listed below; sky and scenery colours feed the renderer
     CL_WORLDS = [
-      { name: "FARM", lv: 1, obs: [1, 2, 6, 5, 7], coin: 0, grav: 1, sky: ["#4aa3e6", "#bfe6ff"], tint: [1, 1, 1], fog: [0.776, 0.907, 0.943], mix: [1, 1, 1, 0], props: 1 },
-      { name: "CITY", lv: 4, obs: [3, 8, 5, 7], coin: 0.1, grav: 1, sky: ["#6aa9d8", "#f6d6b8"], tint: [0.86, 0.86, 0.92], fog: [0.85, 0.86, 0.9], mix: [0.55, 0.57, 0.62, 0.55], props: 0 },
-      { name: "WINTER", lv: 7, obs: [9, 1, 5, 7], coin: 0.2, grav: 1, sky: ["#8fb8e8", "#eef6ff"], tint: [1, 1, 1], fog: [0.92, 0.95, 1], mix: [0.93, 0.96, 1, 0.62], props: 2, ice: 1 },
-      { name: "BEACH", lv: 10, obs: [10, 11, 1, 7], coin: 0.3, grav: 1, sky: ["#2fb6e8", "#fff1c2"], tint: [1, 1, 1], fog: [0.95, 0.93, 0.82], mix: [0.96, 0.86, 0.6, 0.5], props: 3, wind: 0.1 },
-      { name: "STEAMWORKS", lv: 13, obs: [12, 13, 14, 7], coin: 0.4, grav: 1, sky: ["#7a5a3c", "#e8b77a"], tint: [0.95, 0.75, 0.55], fog: [0.8, 0.66, 0.5], mix: [0.55, 0.38, 0.24, 0.55], props: 0 },
-      { name: "SPACE", lv: 16, obs: [15, 16, 5], coin: 0.6, grav: 0.72, sky: ["#0b0b2a", "#3b2a6e"], tint: [0.55, 0.5, 0.85], fog: [0.18, 0.14, 0.35], mix: [0.35, 0.3, 0.55, 0.6], props: 0 },
+      { name: "FARM", lv: 1, obs: [1, 2, 6, 5, 7, 18], coin: 0, grav: 1, sky: ["#4aa3e6", "#bfe6ff"], tint: [1, 1, 1], fog: [0.776, 0.907, 0.943], mix: [1, 1, 1, 0], props: 1 },
+      { name: "CITY", lv: 4, obs: [3, 8, 17, 5, 7, 18, 19], coin: 0.1, grav: 1, sky: ["#6aa9d8", "#f6d6b8"], tint: [0.86, 0.86, 0.92], fog: [0.85, 0.86, 0.9], mix: [0.55, 0.57, 0.62, 0.55], props: 0 },
+      { name: "WINTER", lv: 7, obs: [9, 1, 5, 7, 19], coin: 0.2, grav: 1, sky: ["#8fb8e8", "#eef6ff"], tint: [1, 1, 1], fog: [0.92, 0.95, 1], mix: [0.93, 0.96, 1, 0.62], props: 2, ice: 1 },
+      { name: "BEACH", lv: 10, obs: [10, 11, 1, 7, 18], coin: 0.3, grav: 1, sky: ["#2fb6e8", "#fff1c2"], tint: [1, 1, 1], fog: [0.95, 0.93, 0.82], mix: [0.96, 0.86, 0.6, 0.5], props: 3, wind: 0.1 },
+      { name: "STEAMWORKS", lv: 13, obs: [12, 13, 14, 7, 17], coin: 0.4, grav: 1, sky: ["#7a5a3c", "#e8b77a"], tint: [0.95, 0.75, 0.55], fog: [0.8, 0.66, 0.5], mix: [0.55, 0.38, 0.24, 0.55], props: 0 },
+      { name: "SPACE", lv: 16, obs: [15, 16, 5, 19], coin: 0.6, grav: 0.72, sky: ["#0b0b2a", "#3b2a6e"], tint: [0.55, 0.5, 0.85], fog: [0.18, 0.14, 0.35], mix: [0.35, 0.3, 0.55, 0.6], props: 0 },
     ],
     // Obstacle kinds: art, hitbox half-width, top height, effect (crash | bounce | boost | fly)
     CL_OBS = {
@@ -193,6 +194,9 @@
       13: { name: "pipe", w: 0.5, h: 2.4, fx: "crash", art: "pipe", size: 2.1, y: 1.3 },
       14: { name: "vent", w: 0.6, h: 1.2, fx: "boost", art: "vent", size: 1.3, y: 0.8 },
       15: { name: "asteroid", w: 0.6, h: 0.6, fx: "fly", art: "asteroid", size: 1.3 },
+      17: { name: "manhole", w: 0.85, h: 0.75, fx: "hole", art: "manhole", size: 1.5, y: 0.66 },
+      18: { name: "banana", w: 1.0, h: 0.8, fx: "slide", art: "banana", size: 0.9, y: 0.75 },
+      19: { name: "superpad", w: 0.8, h: 1.3, fx: "bounce", art: "superpad", size: 1.7, y: 0.95 },
       16: { name: "ufo", w: 0.8, h: 0.5, fx: "fly", art: "ufo", size: 1.6 },
     },
     // Daily login calendar (7 days, then it starts again)
@@ -240,6 +244,14 @@
       { text: "Get a 8x bounce combo", reward: 400, test: (Q) => Q.maxStreak >= 8 },
       { text: "Fly 2000 m in Space", reward: 10, gems: 1, test: (Q) => Q.world == 5 && Q.Distance() >= 2000 },
       { text: "Fly 5000 m", reward: 20, gems: 1, test: (Q) => Q.Distance() >= 5000 },
+      { text: "Flick forward to kick off", reward: 40, test: (Q) => Q.stats.kicks >= 1 },
+      { text: "Reach 25 m up", reward: 50, test: (Q) => Q.stats.h >= 25 },
+      { text: "Hit 200 km/h", reward: 80, test: (Q) => Q.stats.v >= 200 },
+      { text: "Slide on a banana peel", reward: 60, test: (Q) => Q.stats.bananas >= 1 },
+      { text: "Blast off with dynamite", reward: 80, test: (Q) => Q.stats.blasts >= 1 },
+      { text: "Fall down a manhole", reward: 50, test: (Q) => Q.stats.holes >= 1 },
+      { text: "Reach 60 m up", reward: 4, gems: 1, test: (Q) => Q.stats.h >= 60 },
+      { text: "Hit 300 km/h", reward: 5, gems: 1, test: (Q) => Q.stats.v >= 300 },
     ];
   function CL_Need(Q) {
     return 60 + 45 * Q;

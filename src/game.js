@@ -148,7 +148,9 @@
             ramp: F.ramp || 0,
             pig: F.pig || 0,
             bees: F.bees || 0,
-          }));
+            blast: F.blast || 0,
+          }),
+          (this.slick = 0));
       }
       Hearts() {
         let A = Date.now();
@@ -184,7 +186,7 @@
         if (A < 2) return 0;
         let B = (A * 7919 + 13) % 13,
           g = CL_WORLDS[this.world] || CL_WORLDS[0];
-        return B < 7 ? g.obs[(A * 31 + B) % g.obs.length] : 0;
+        return B < 7 ? g.obs[(((Math.imul(A ^ (A >>> 3), 2654435761) >>> 0) ^ (A * 40503)) >>> 3) % g.obs.length] : 0;
       }
       Crash(A, B) {
         let g = CL_OBS[B] || CL_OBS[1];
@@ -228,6 +230,10 @@
           ),
           g.fx == "fly" || this.mode != 3 ? ((this.vx = -1.6), (this.vy = Math.min(this.vy, 1.5))) : ((this.vx = -0.6), (this.rest = Math.min(this.rest, 0.5))));
       }
+      // Falling into a hole ends the flight on the spot, helmets or not
+      Hole(A) {
+        ((this.saved[A % 64] = A), (this.obsHit = A), (this.obsAge = 0), (this.crashed = !0), (this.vx = 0), (this.vy = 0), (this.y = 0.633), this.Stat("holes"), this.Cue(15), this.Quip(["DOWN THE HOLE!", "WHERE DID THE GROUND GO?", "SEE YOU DOWN THERE!"]), (this.mode = 3), (this.rest = 0), (this.hole = 1), this.Missions(), this.Finish());
+      }
       Obstacles() {
         let A = Math.round((this.x - this.PadX(0) - 7.7) / 16);
         if (this.left.pig > 0 && Math.abs(this.x - 10.5) < 1 && this.y < 1.75 && this.vy < 0 && this.mode == 2)
@@ -248,14 +254,23 @@
               (this.obsAge = 0),
               (this.mode = 2),
               (this.dizzy = !1),
-              (this.vy = g == 11 ? 11.5 : 13.5),
-              (this.vx = this.Clamp(this.vx + 2, 10, 22)),
+              (this.vy = g == 11 ? 11.5 : g == 19 ? 16.5 : 13.5),
+              (this.vx = this.Clamp(this.vx + (g == 19 ? 4 : 2), 10, g == 19 ? 25 : 22)),
               (this.impact = 0.38),
               (this.lastX = this.x),
               (this.lastY = this.y),
               this.Stat("tramps"),
               this.Cue(7),
               this.Quip(g == 11 ? ["BEACH BOUNCE!", "BALL'S IN!"] : ["BOING!", "TRAMPOLINE TIME!", "SPRINGY!"], !0));
+            continue;
+          }
+          if (E.fx == "hole") {
+            Math.abs(C) < E.w && this.y < 0.95 && this.Hole(B);
+            if (this.mode == 4) return;
+            continue;
+          }
+          if (E.fx == "slide") {
+            Math.abs(C) < E.w && this.y < 1.05 && ((this.saved[B % 64] = B), (this.obsHit = B), (this.obsAge = 0), (this.slick = 3), (this.mode = 3), (this.dizzy = !1), (this.vy = 0), (this.y = 0.633), (this.vx = Math.max(this.vx, 9)), (this.rest = Math.max(this.rest, 3)), this.Stat("bananas"), this.Cue(9), this.Quip(["WHEEEE!", "BANANA SLIDE!", "SLIPPERY!"], !0));
             continue;
           }
           if (E.fx == "boost") {
@@ -373,6 +388,8 @@
           (this.quipTime = 0),
           (this.stats = {}),
           (this.used = []),
+          (this.hole = 0),
+          (this.trail = []),
           (this.gemsFlight = 0),
           (this.slow = 0),
           (this.spicy = !1),
@@ -674,7 +691,8 @@
         if (((this.elapsed += this.dt), (this.scale = 0.58 + 0.42 * Math.exp(-this.elapsed * 4.5)), this.mode == 3)) {
           ((this.rest -= this.dt),
             (this.x += this.vx * this.dt),
-            (this.vx *= this.dizzy ? 0.9 : Math.min(0.99, 0.958 + 0.0045 * this.Roll())),
+            (this.slick = Math.max(0, this.slick - this.dt)),
+            (this.vx *= this.dizzy ? 0.9 : this.slick > 0 ? 0.997 : Math.min(0.99, 0.958 + 0.0045 * this.Roll())),
             (this.roll -= this.vx * this.dt * 1.76),
             (this.far = Math.max(this.far, this.x)),
             this.Obstacles(),
@@ -713,6 +731,8 @@
           this.elapsed > 1.2 && !this.dizzy && (this.vx = Math.max(0, this.vx - this.dt * (B ? 0.18 : 0.61) * (1 - Math.min(0.8, F.wind || 0)))),
           (this.far = Math.max(this.far, this.x)),
           this.Collect(),
+          (this.stats.h = Math.max(this.stats.h || 0, Math.round((this.y - 0.63) * 4))),
+          (this.stats.v = Math.max(this.stats.v || 0, Math.round(Math.hypot(this.vx, this.vy) * 10))),
           this.Obstacles(),
           this.Missions(),
           this.vy >= 0)
@@ -1709,7 +1729,7 @@
             this.Button(g - 140, this.margin + 39, 160, 69, "#ffca28", "#df8310"),
             this.ui.Text("SHOP", g - 140, this.margin + 37, 34, this.milk, 4),
             this.ui.Icon(3, B - 223 + Math.sin(this.time * 5) * 11, 653, 84),
-            this.ui.Text("Pull back to launch", B + 29, 654, 46, this.milk, 5),
+            this.ui.Text("Pull back or flick to kick", B + 29, 654, 46, this.milk, 5),
             this.best > 0 &&
               this.width > 1100 &&
               this.ui.Text("Best  " + this.best + " m", this.width - this.safe - 119, 655, 32, this.gold, 4));
@@ -1799,15 +1819,21 @@
                 this.ui.Text("Dive onto the cow for +" + this.bellValue + "!", B, 162, 29, this.milk, 4);
             }
             this.streak > 1 && this.ui.Text("" + this.streak + "x COMBO", g - 137, this.margin + 108, 33, this.gold, 4);
-            if (this.upg.fart > 0) {
-              let E = this.safe + 70,
+            let K = this.BoostX();
+            if (K.blast) {
+              let E = K.blast,
+                I = this.left.blast > 0 && !this.dizzy;
+              (this.Button(E, 530, 116, 100, I ? "#ff6b3d" : "#829caf", I ? "#a63336" : "#425371"), this.ui.Art("dynamite", E, 512, 62, 0, this.time), this.ui.Text(this.left.blast > 0 ? "BLAST x" + this.left.blast : "USED", E, 560, 23, this.milk, 3));
+            }
+            if (K.fart) {
+              let E = K.fart,
                 I = this.CanFart() || this.fartTime > 0;
               (this.Button(E, 530, 116, 100, I ? "#9bd245" : "#829caf", I ? "#5b8a22" : "#425371"),
                 this.ui.Art("burrito", E, 514, 62),
                 this.ui.Text("FART x" + this.farts, E, 560, 23, this.milk, 3));
             }
-            if (this.fuelMax > 0) {
-              let E = this.safe + (this.upg.fart > 0 ? 200 : 70),
+            if (K.rocket) {
+              let E = K.rocket,
                 I = this.fuel > 0 && !this.dizzy;
               (this.Button(E, 530, 116, 100, I ? (this.thrust ? "#ff8a3d" : "#ef5f4a") : "#829caf", I ? "#a63336" : "#425371"),
                 this.ui.Art(this.fx.jetpack ? "churn" : "rocket", E, 514, this.fx.jetpack ? 54 : 70, this.fx.jetpack ? 0 : -0.6),
@@ -1855,12 +1881,13 @@
             return;
           }
           if (this.mode == 2 && Math.abs(g - 530) < 54) {
-            let E = this.upg.fart > 0 ? this.safe + 200 : this.safe + 70;
-            if (this.upg.fart > 0 && Math.abs(B - (this.safe + 70)) < 60) {
+            let K = this.BoostX();
+            if (K.blast && Math.abs(B - K.blast) < 60) return void this.Blast();
+            if (K.fart && Math.abs(B - K.fart) < 60) {
               this.Fart();
               return;
             }
-            if (this.fuelMax > 0 && Math.abs(B - E) < 60) {
+            if (K.rocket && Math.abs(B - K.rocket) < 60) {
               (this.Thrust(!0), (this.rocketHeld = !0));
               return;
             }
@@ -1870,7 +1897,7 @@
             return;
           }
           this.mode == 0
-            ? this.CanFly() && ((this.held = !0), (this.pressX = B), (this.pressY = g), this.Aim(0, 0))
+            ? this.CanFly() && ((this.held = !0), (this.pressX = B), (this.pressY = g), (this.pressT = performance.now()), (this.trail = []), this.Aim(0, 0))
             : this.mode == 2 &&
               (this.eggs > 0 && Math.abs(B - this.DashX()) < 69 && Math.abs(g - this.DashY()) < 66
                 ? this.Dash()
@@ -1880,14 +1907,49 @@
         }
       }
       Move(B, g) {
-        this.held && this.mode == 1 && this.Aim((this.pressX - B) / 92, (g - this.pressY) / 92);
+        if (!this.held || this.mode != 1) return;
+        let C = performance.now();
+        ((this.trail = (this.trail || []).filter((E) => C - E[2] < 160)), this.trail.push([B, g, C]), this.Aim((this.pressX - B) / 92, (g - this.pressY) / 92));
+      }
+      // Flick forward to kick the chicken: the swipe's speed and direction set the launch
+      Kick() {
+        let A = this.trail || [];
+        if (!A.length) return !1;
+        let [B, g, C] = A.length > 1 ? A[0] : [this.pressX, this.pressY, this.pressT || 0],
+          [E, I, w] = A[A.length - 1],
+          s = E - B,
+          D = g - I,
+          M = Math.hypot(s, D) / Math.max(16, w - C);
+        if (s < 25 || D < -10 || M < 0.3 || E - this.pressX < 30) return !1;
+        ((this.angle = this.Clamp(Math.atan2(Math.max(0, D), s), 0.22, 1.06)),
+          (this.power = this.Clamp(M / 3.2, 0.3, 1)),
+          (this.x = 0),
+          (this.y = 2.71),
+          (this.vx = (this.baseSpeed + this.springSpeed * this.power) * Math.cos(this.angle) * 1.08),
+          (this.vy = (this.baseSpeed + this.springSpeed * this.power) * Math.sin(this.angle) * 1.08),
+          this.Release(),
+          this.Stat("kicks"),
+          this.quipTime < 1 && this.Quip(this.power > 0.9 ? ["MEGA KICK!", "BOOT TO THE BUTT!"] : ["KICK!", "YEET!"], !0));
+        return !0;
+      }
+      Blast() {
+        this.paused ||
+          this.dizzy ||
+          this.left.blast < 1 ||
+          (this.left.blast--, (this.dive = !1), (this.vx = this.Clamp(this.vx + 10, 14, 28)), (this.vy = this.Clamp(Math.max(this.vy, 0) + 10, 8, 15)), (this.impact = 0.38), (this.lastX = this.x), (this.lastY = this.y), this.Stat("blasts"), this.Cue(15), this.Quip(["KA-BLAM!", "DYNAMITE DASH!", "BOOM GOES THE CHICKEN!"], !0));
+      }
+      BoostX() {
+        let A = {},
+          B = this.safe + 70;
+        return (this.fx.blast && ((A.blast = B), (B += 130)), this.fx.fart > 0 && ((A.fart = B), (B += 130)), this.fuelMax > 0 && (A.rocket = B), A);
       }
       Up() {
         if (this.rocketHeld) {
           ((this.rocketHeld = !1), this.Thrust(!1));
           return;
         }
-        !this.held || (this.mode == 1 && this.Release(), (this.held = !1), (this.glide = !1));
+        if (!this.held) return;
+        (this.mode == 1 && (this.power < 0.13 && this.Kick() ? 0 : this.Release()), (this.held = !1), (this.glide = !1), (this.trail = []));
       }
       Interrupt() {
         ((this.held = !1),

@@ -28,6 +28,8 @@ open dist/index.html      # any browser with WebGL 2; play in landscape on phone
 | **Weekly Cup** | Local weekly leaderboard against 9 farm bots; top places pay gems and gifts. |
 | **Levels** | XP from every flight. Each level pays coins, 2 gems and a gift and unlocks items and worlds. |
 | **Missions** | 33 goals, 3 active at a time. |
+| **Flick to kick** | Besides pulling back, you can flick forward from the chicken: the swipe speed and direction set the launch. |
+| **Ground hazards** | Banana peels make you slide far, manholes end the flight on the spot, golden super pads throw you high. Dynamite gives a one-shot BLAST button. |
 | **Fart boost** | Tap the FART button (or `Q`) for a burst forward and up. Charges per flight = Burrito level. |
 | **Bottle Rocket** | Hold the rocket button (or `R` / `Shift`) to burn fuel and climb. |
 | **Missions** | 14 goals with coin rewards ("Bonk into a tree", "Use a fart boost", "Fly 1000 m"...). |
